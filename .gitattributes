@@ -1,0 +1,8 @@
+# 统一换行符，避免跨平台混用 LF/CRLF
+* text=auto
+
+# 二进制文件不做换行转换
+*.png binary
+*.ico binary
+*.jar binary
+*.exe binary

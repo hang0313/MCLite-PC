@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCLite · 我的世界启动器</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="selfcheck.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2.2" y="2.2" width="27.6" height="27.6" rx="7.5" stroke-width="1.5" opacity=".5"/>
+          <path d="M8.6 23.6V10.4L16 16.7l7.4-6.3v13.2" stroke-width="2.7"/>
+          <path d="M8.6 10.4 16 16.7l7.4-6.3" stroke-width="1.2" opacity=".45"/>
+        </svg>
+      </div>
+      <div>
+        <h1>MCLite</h1>
+        <span>Launcher</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-page="home">
+        <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>启动</span>
+      </button>
+      <button class="nav-item" data-page="versions">
+        <svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 12l9-5M12 12v10M12 12L3 7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        <span>版本</span>
+      </button>
+      <button class="nav-item" data-page="bedrock">
+        <svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>
+        <span>基岩版</span>
+      </button>
+      <button class="nav-item" data-page="mods">
+        <svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+        <span>模组</span>
+      </button>
+      <button class="nav-item" data-page="modpack">
+        <svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 7l9 4 9-4M12 11v10" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 9.5v5l2 1" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+        <span>整合包</span>
+      </button>
+      <button class="nav-item" data-page="convert">
+        <svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>转换器</span>
+      </button>
+      <button class="nav-item" data-page="multiplayer">
+        <svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="17" cy="10" r="2.4"/><path d="M2.5 20c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15 19.5c0-2.4 1.4-4 3.5-4s3 1.2 3 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>联机</span>
+      </button>
+      <button class="nav-item" data-page="accounts">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8z"/></svg>
+        <span>账号</span>
+      </button>
+      <button class="nav-item" data-page="sponsor">
+        <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-9.5-9A5.5 5.5 0 0 1 12 5.5 5.5 5.5 0 0 1 21.5 12c-2 4.3-9.5 9-9.5 9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span>赞助</span>
+      </button>
+      <button class="nav-item" data-page="settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>设置</span>
+      </button>
+    </nav>
+
+    <div class="side-foot">
+      <div class="mini-account" id="miniAccount">
+        <div class="avatar" id="miniAvatar">?</div>
+        <div class="mini-info">
+          <strong id="miniName">未登录</strong>
+          <span id="miniType">点击选择账号</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 内容区 -->
+  <main class="main">
+
+    <!-- ============ 首页 ============ -->
+    <section class="page active" id="page-home">
+      <header class="page-head">
+        <div>
+          <h2>开始游戏</h2>
+          <p class="sub">Java Edition · 原版与模组加载器统一入口</p>
+        </div>
+        <div class="head-actions">
+          <button class="ghost-btn" id="btnSelfCheck">自检</button>
+          <button class="ghost-btn" id="btnRefreshHome">刷新</button>
+        </div>
+      </header>
+
+      <div class="hero">
+        <div class="hero-left">
+          <div class="version-picker">
+            <label>游戏版本</label>
+            <div class="select-wrap">
+              <select id="launchVersion"></select>
+            </div>
+            <div class="ver-meta" id="verMeta"></div>
+          </div>
+
+          <div class="memory-row">
+            <label>内存 <b id="memLabel">4096 MB</b></label>
+            <input type="range" id="memRange" min="1024" max="16384" step="512" value="4096">
+          </div>
+
+          <button class="play-btn" id="btnPlay">
+            <span class="play-icon">▶</span>
+            <span class="play-text">启动游戏</span>
+          </button>
+          <div class="play-hint" id="playHint"></div>
+        </div>
+
+        <div class="hero-right">
+          <div class="stat-grid">
+            <div class="stat">
+              <span class="stat-label">已安装版本</span>
+              <strong id="statVersions">0</strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label">可用 Java</span>
+              <strong id="statJava">0</strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label">本地模组</span>
+              <strong id="statMods">0</strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label">账号</span>
+              <strong id="statAccounts">0</strong>
+            </div>
+          </div>
+          <div class="env-card" id="envCard">
+            <div class="env-row"><span>游戏目录</span><code id="envDir">-</code></div>
+            <div class="env-row"><span>Java 运行时</span><code id="envJava">-</code></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="log-panel" id="launchLogPanel">
+        <div class="log-head">
+          <span>运行日志</span>
+          <button class="mini-btn" id="btnClearLog">清空</button>
+        </div>
+        <div class="log-body" id="launchLog"></div>
+      </div>
+    </section>
+
+    <!-- ============ 版本 ============ -->
+    <section class="page" id="page-versions">
+      <div class="pcl-zone">
+        <div class="pcl-banner">
+          <div class="pcl-banner-icon">
+            <svg viewBox="0 0 24 24" width="28" height="28"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 18v2h16v-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="pcl-banner-text">
+            <h2>下载游戏</h2>
+            <p>选择版本后，启动器会自动下载本体、依赖库、资源文件，全程可查看进度</p>
+          </div>
+          <button class="pcl-ghost" id="btnMirrorSite">镜像站</button>
+          <button class="pcl-ghost" id="btnReloadVersions">刷新列表</button>
+        </div>
+
+        <div class="pcl-toolbar">
+          <input id="verFilter" class="pcl-input" placeholder="搜索版本号，例如 1.20.1">
+          <div class="pcl-seg" id="verTypeSeg">
+            <button class="active" data-type="release">正式版</button>
+            <button data-type="snapshot">快照</button>
+            <button data-type="old">远古版</button>
+            <button data-type="all">全部版本</button>
+          </div>
+          <label class="pcl-check"><input type="checkbox" id="onlyInstalled"> 只看已安装</label>
+        </div>
+
+        <div class="pcl-groups" id="versionGroups"></div>
+      </div>
+    </section>
+
+    <!-- ============ 基岩版 ============ -->
+    <section class="page" id="page-bedrock">
+      <header class="page-head">
+        <div>
+          <h2>基岩版</h2>
+          <p class="sub">Windows 版安装状态、附加包下载与导入</p>
+        </div>
+        <div class="head-actions">
+          <button class="ghost-btn" id="btnRefreshBedrock">刷新</button>
+        </div>
+      </header>
+
+      <div class="account-grid">
+        <div class="panel game-download-panel">
+          <h3>游戏本体 · 一键下载安装</h3>
+          <div class="bedrock-state" id="bedrockState">检测中…</div>
+          <div class="game-env" id="bedrockGameEnv"></div>
+          <p class="panel-desc" style="margin-top:12px">通过微软官方 winget 直连 Store 安装，无需离开启动器。安装时需登录已购买该游戏的微软账号。</p>
+          <button class="primary-btn full" id="btnInstallBedrockGame" style="margin-top:6px">⬇ 下载并安装基岩版游戏</button>
+          <div class="device-status" id="bedrockGameStatus"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button class="ghost-btn" id="btnDownloadInstaller">下载官方安装器</button>
+            <button class="ghost-btn" id="btnLaunchInstaller">运行已下载安装器</button>
+          </div>
+          <button class="link-btn" id="btnOpenStore">打开 Microsoft Store ↗</button>
+          <button class="link-btn" id="btnOpenStoreWeb">打不开商店？用网页版 ↗</button>
+        </div>
+
+        <div class="panel">
+          <h3>下载附加包</h3>
+          <p class="panel-desc">粘贴 .mcaddon / .mcpack / .zip 的直接下载链接，文件会保存到启动器目录。</p>
+          <div class="inline-form">
+            <input id="addonUrl" placeholder="https://.../something.mcaddon">
+            <button class="primary-btn" id="btnDownloadAddon">下载</button>
+          </div>
+          <div class="inline-form" style="margin-top:8px">
+            <input id="addonName" placeholder="保存文件名（可选）">
+          </div>
+          <div class="device-status" id="addonDownloadStatus"></div>
+        </div>
+      </div>
+
+      <h3 class="section-title">本地附加包</h3>
+      <div class="mod-list" id="addonList"></div>
+      <div style="margin-top:12px">
+        <button class="ghost-btn" id="btnOpenAddonDir">打开附加包目录</button>
+      </div>
+
+      <h3 class="section-title">下载来源</h3>
+      <div class="source-list" id="sourceList"></div>
+
+    </section>
+
+    <!-- ============ 模组 ============ -->
+    <section class="page" id="page-mods">
+      <header class="page-head">
+        <div>
+          <h2>模组</h2>
+          <p class="sub">管理本地模组，或从 Modrinth 直接搜索安装</p>
+        </div>
+        <div class="head-actions">
+          <select id="modVersionSel" class="compact"></select>
+          <button class="ghost-btn" id="btnOpenModsDir">打开模组目录</button>
+        </div>
+      </header>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="local">本地模组</button>
+        <button class="tab" data-tab="browse">Java 版下载</button>
+        <button class="tab" data-tab="bedrockmods">基岩版下载</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-local">
+        <div class="mod-list" id="modList"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-browse">
+        <div class="search-bar">
+          <input id="mrQuery" placeholder="搜索模组，例如 sodium / jei / create">
+          <select id="mrSort" class="compact">
+            <option value="relevance">相关度</option>
+            <option value="downloads">下载量</option>
+            <option value="follows">关注数</option>
+            <option value="newest">最新</option>
+          </select>
+          <button class="primary-btn" id="btnMrSearch">搜索</button>
+        </div>
+        <div class="dl-filters">
+          <div class="dl-filter">
+            <label>游戏版本</label>
+            <select id="mrVersion"><option value="">全部版本（自动匹配）</option></select>
+          </div>
+          <div class="dl-filter">
+            <label>加载器</label>
+            <select id="mrLoader">
+              <option value="fabric">Fabric</option>
+              <option value="forge">Forge</option>
+              <option value="neoforge">NeoForge</option>
+              <option value="quilt">Quilt</option>
+              <option value="bukkit">Bukkit</option>
+              <option value="spigot">Spigot</option>
+              <option value="paper">Paper</option>
+              <option value="purpur">Purpur</option>
+              <option value="bungeecord">BungeeCord</option>
+              <option value="velocity">Velocity</option>
+            </select>
+          </div>
+          <div class="dl-filter">
+            <label>安装到</label>
+            <select id="mrTarget"></select>
+          </div>
+        </div>
+        <div class="dl-tip">支持全部 Java 版本与主流加载器，选择「全部版本」自动下载适配的最新文件。</div>
+        <div class="mr-list" id="mrList"></div>
+      </div>
+
+      <div class="tab-panel" id="tab-bedrockmods">
+        <div class="search-bar">
+          <input id="bedQuery" placeholder="搜索基岩版附加包，例如 guns / biome / 空岛 / 枪">
+          <button class="primary-btn" id="btnBedSearch">搜索</button>
+        </div>
+        <div class="dl-tip" id="bedSearchTip">数据来自 MCModsHub 聚合目录，仅显示基岩版附加包。首次加载稍慢，之后会走缓存。</div>
+        <div class="mr-list" id="bedModsList"></div>
+
+        <details class="bed-more" style="margin-top:18px">
+          <summary>其他下载方式 / 已下载附加包</summary>
+          <h3 class="section-title">在启动器内打开商店</h3>
+          <div class="mr-list" id="bedSites"></div>
+          <h3 class="section-title">粘贴直链下载</h3>
+          <div class="search-bar">
+            <input id="bedUrl" placeholder="粘贴 .mcaddon / .mcpack / .zip 的直接下载链接">
+            <button class="primary-btn" id="btnBedDownload">下载并安装</button>
+          </div>
+          <div class="dl-tip" id="bedStatus"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            <button class="ghost-btn" id="btnImportDownloads">从下载目录导入模组</button>
+            <button class="ghost-btn" id="btnOpenDownloads">打开下载目录</button>
+          </div>
+          <h3 class="section-title">已下载的附加包</h3>
+          <div class="mod-list" id="bedAddonList"></div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============ 转换器 ============ -->
+    <!-- ============ 整合包 ============ -->
+    <section class="page" id="page-modpack">
+      <header class="page-head">
+        <div>
+          <h2>整合包</h2>
+          <p class="sub">一键装好整套模组、配置和资源，每个包装在独立目录，互不干扰</p>
+        </div>
+        <div class="head-actions">
+          <button class="ghost-btn" id="btnOpenPackDir">打开整合包目录</button>
+        </div>
+      </header>
+
+      <div class="pack-tabs">
+        <button class="pack-tab active" data-ptab="browse">找整合包</button>
+        <button class="pack-tab" data-ptab="installed">已安装</button>
+      </div>
+
+      <div class="pack-panel active" id="ptab-browse">
+        <div class="search-bar">
+          <input id="packQuery" placeholder="搜索整合包，例如 fabulously optimized / adrenaline / cottage witchcraft">
+          <button class="primary-btn" id="btnPackSearch">搜索</button>
+        </div>
+        <div class="dl-tip">
+          .mrpack 里只有清单，mods 会逐个并发下载并校验 SHA1；镜像抽风会自动回退官方源。
+        </div>
+        <div class="mr-list" id="packList">
+          <div class="empty"><strong>搜一个试试</strong>推荐 fabulously optimized（优化）、adrenaline（低配）</div>
+        </div>
+      </div>
+
+      <div class="pack-panel" id="ptab-installed">
+        <div class="mr-list" id="packInstalledList"></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-convert">
+      <header class="page-head">
+        <div>
+          <h2>模组转换器</h2>
+          <p class="sub">Java 模组 ⇄ 基岩版附加包：资源与定义自动迁移，逻辑层生成移植工程</p>
+        </div>
+      </header>
+
+      <div class="convert-grid">
+        <div class="convert-card" data-dir="java">
+          <div class="cc-head">
+            <span class="cc-badge java">JAVA</span>
+            <span class="cc-arrow">→</span>
+            <span class="cc-badge bedrock">BEDROCK</span>
+          </div>
+          <h3>Java 模组 → 基岩版</h3>
+          <p>输入 <code>.jar</code>，输出 <code>.mcaddon</code>（资源包 + 行为包）</p>
+          <ul class="cc-list">
+            <li>贴图 / 音效 / 语言自动迁移</li>
+            <li>按物品贴图生成基岩版 items 定义</li>
+            <li>模型、Mixin、配方生成模板清单</li>
+          </ul>
+          <button class="primary-btn full" data-pick="java">选择 .jar 文件</button>
+        </div>
+
+        <div class="convert-card" data-dir="bedrock">
+          <div class="cc-head">
+            <span class="cc-badge bedrock">BEDROCK</span>
+            <span class="cc-arrow">→</span>
+            <span class="cc-badge java">JAVA</span>
+          </div>
+          <h3>基岩版 → Java 模组</h3>
+          <p>输入 <code>.mcaddon / .mcpack / .zip</code>，输出资源包 + Fabric 工程骨架</p>
+          <ul class="cc-list">
+            <li>贴图 / 语言 / 物品模型自动转换</li>
+            <li>生成可直接构建的 Fabric 工程骨架</li>
+            <li>脚本与实体定义生成移植清单</li>
+          </ul>
+          <button class="primary-btn full" data-pick="bedrock">选择附加包文件</button>
+        </div>
+      </div>
+
+      <div class="drop-zone" id="dropZone">
+        <svg viewBox="0 0 24 24" width="34" height="34"><path d="M12 16V4m0 0L7 9m5-5l5 5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <p>把模组文件拖到这里，自动识别方向</p>
+      </div>
+
+      <input type="file" id="fileInput" hidden accept=".jar,.zip,.mcaddon,.mcpack">
+
+      <div class="convert-result" id="convertResult" hidden></div>
+
+      <p class="panel-desc" style="margin-top:14px;text-align:center">资源、贴图、语言自动迁移；逻辑层生成移植清单。两种模组运行时不同，无法无损互转。</p>
+    </section>
+
+    <!-- ============ 联机 ============ -->
+    <section class="page" id="page-multiplayer">
+      <header class="page-head">
+        <h2>联机</h2>
+        <p class="sub">Java 与基岩版进同一个世界，由 Geyser 网关互通</p>
+      </header>
+
+      <div class="mp-info">
+        <div class="mp-addr">
+          <span class="mp-label">Java 版</span>
+          <code id="mpJavaAddr">—</code>
+          <button class="ghost-btn mp-copy" data-copy="mpJavaAddr">复制</button>
+        </div>
+        <div class="mp-addr">
+          <span class="mp-label">基岩版</span>
+          <code id="mpBedAddr">—</code>
+          <button class="ghost-btn mp-copy" data-copy="mpBedAddr">复制</button>
+        </div>
+        <button class="primary-btn" id="btnMpShare">复制分享信息</button>
+      </div>
+
+      <div class="panel wan-panel">
+        <div class="wan-head">
+          <h3>跨网络联机</h3>
+          <span class="wan-badge" id="wanBadge">检测中…</span>
+        </div>
+        <p class="panel-desc">不用同一个局域网：这台电脑直接当主机，把下面的地址发给对方就能进。
+          路由器开了 UPnP 的话，点一下「让路由器开门」就行，不用进后台做端口映射。</p>
+        <div class="wan-addrs" id="wanAddrs"></div>
+        <div class="wan-actions">
+          <button class="primary-btn" id="btnWanUpnp">让路由器开门</button>
+          <button class="ghost-btn" id="btnWanCopy" disabled>复制外网地址</button>
+          <span class="muted" id="wanTip">—</span>
+        </div>
+      </div>
+
+      <div class="panel wan-panel" id="terraPanel">
+        <div class="wan-head">
+          <h3>陶瓦联机</h3>
+          <span class="wan-badge" id="terraBadge">未启动</span>
+        </div>
+        <p class="panel-desc">和 FCL、PCL CE、HMCL 的「陶瓦联机」直接互通。房主先进入存档并对局域网开放，
+          再点「创建房间」；加入方粘贴对方的邀请码即可。不需要公网 IP，也不用端口映射。</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <input id="terraPlayer" placeholder="你的游戏名（可留空）" style="flex:1 1 180px;min-width:0">
+          <button class="primary-btn" id="terraHost">创建房间</button>
+          <button class="ghost-btn" id="terraLeave">离开/重置</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="terraCode" placeholder="FCL / PCL CE 的邀请码，如 U/XXXX-XXXX-XXXX-XXXX"
+                 style="flex:1 1 260px;min-width:0">
+          <button class="primary-btn" id="terraJoin">加入房间</button>
+        </div>
+        <div id="terraState" class="muted" style="margin-top:9px;font-size:12px;line-height:1.7">未启动</div>
+        <div id="terraRoomRow" hidden style="margin-top:6px;font-size:12.5px">
+          邀请码：<code id="terraRoom" style="font-size:14px;color:var(--green)"></code>
+          <button class="ghost-btn" data-copy="terraRoom" style="padding:3px 9px;margin-left:6px">复制</button>
+        </div>
+        <div id="terraMembers" class="muted" style="margin-top:6px;font-size:11.5px"></div>
+        <div id="terraHint" class="muted" style="margin-top:4px;font-size:11.5px;line-height:1.6"></div>
+      </div>
+
+      <div class="mp-grid">
+        <div class="panel">
+          <h3>创建互通房间</h3>
+          <p class="panel-desc">启动一个 Java 服务端 + 基岩网关。首次需要下载服务端与 Geyser 组件。</p>
+          <div class="mp-form">
+            <label>游戏版本</label>
+            <select id="mpVersion"></select>
+            <div class="mp-row">
+              <div><label>内存 (MB)</label>
+                <input id="mpMemory" type="number" value="2048" min="1024" max="16384" step="512"></div>
+              <div><label>Java 端口</label>
+                <input id="mpJavaPort" type="number" value="25565" min="1" max="65535"></div>
+              <div><label>基岩端口</label>
+                <input id="mpBedPort" type="number" value="19132" min="1" max="65535"></div>
+            </div>
+            <label class="mp-check"><input type="checkbox" id="mpEula">
+              我已阅读并同意 <b>Minecraft 最终用户许可协议</b></label>
+            <div class="mp-actions">
+              <button class="primary-btn" id="btnMpStart">开房间</button>
+              <button class="ghost-btn" id="btnMpStop" disabled>关闭房间</button>
+              <button class="ghost-btn" id="btnMpPrepare">仅下载组件</button>
+            </div>
+            <div class="dl-tip" id="mpStatus">未开房间</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>房间日志</h3>
+          <div class="mp-log" id="mpLog"><span class="muted">还没有日志</span></div>
+        </div>
+      </div>
+
+      <h3 class="section-title">局域网房间</h3>
+      <div class="mp-scan-bar">
+        <button class="ghost-btn" id="btnMpScan">扫描局域网</button>
+        <span class="muted" id="mpScanTip">扫描同网络下开放的 Java / 基岩版世界</span>
+      </div>
+      <div class="mr-list" id="mpRooms"></div>
+
+      <h3 class="section-title">加入服务器</h3>
+      <div class="panel">
+        <div class="search-bar">
+          <input id="mpJoinAddr" placeholder="服务器地址，例如 192.168.1.5:25565">
+          <button class="primary-btn" id="btnMpJoin">用 Java 版加入</button>
+        </div>
+        <div class="wan-probe-row">
+          <button class="ghost-btn" id="btnWanProbe">先测一下通不通</button>
+          <select id="wanProbeKind">
+            <option value="auto">按端口自动判断</option>
+            <option value="tcp">Java 版（TCP）</option>
+            <option value="bedrock">基岩版（RakNet）</option>
+          </select>
+        </div>
+        <div class="dl-tip" id="wanProbeOut">把对方发来的地址贴进上面，先测通不通，通了再进游戏。</div>
+        <div class="dl-tip">Java 版会自动带上 <code>--server</code> 参数启动；基岩版请在游戏内「服务器」里添加同一主机的 19132 端口。</div>
+      </div>
+    </section>
+
+    <!-- ============ 账号 ============ -->
+    <section class="page" id="page-accounts">
+      <header class="page-head">
+        <div>
+          <h2>账号</h2>
+          <p class="sub">微软正版登录、离线账号，以及 LittleSkin 等外置认证源登录</p>
+        </div>
+      </header>
+
+      <div class="account-grid">
+        <div class="panel">
+          <h3>正版账号</h3>
+          <p class="panel-desc">通过微软账号登录，可进入需要正版验证的服务器。<br>
+          <span style="color:#e8b04a">需先在「设置」中填入已获批的微软应用 Client ID。</span></p>
+          <button class="primary-btn full" id="btnMsLogin">使用微软账号登录</button>
+          <div class="device-box" id="deviceBox" hidden>
+            <div class="device-code" id="deviceCode">--------</div>
+            <p>在浏览器打开 <a id="deviceLink" target="_blank" rel="noopener">microsoft.com/link</a>，
+            输入上面的代码并授权。</p>
+            <div class="device-status" id="deviceStatus">等待授权…</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>离线账号</h3>
+          <p class="panel-desc">仅本地使用，无法进入正版验证服务器。UUID 按 Java 离线规则生成。</p>
+          <div class="inline-form">
+            <input id="offlineName" placeholder="角色名（3-16 位）" maxlength="16">
+            <button class="primary-btn" id="btnAddOffline">添加</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>外置登录 · LittleSkin</h3>
+          <p class="panel-desc">用皮肤站账号登录，启动器自动加载皮肤/披风。需服务端信任同一认证源。</p>
+          <div class="ygg-form">
+            <input id="yggServer" placeholder="认证服务器（默认 littleskin.cn）" value="littleskin.cn">
+            <input id="yggUser" placeholder="邮箱">
+            <input id="yggPass" type="password" placeholder="密码">
+            <div class="ygg-row">
+              <select id="yggProfile" class="compact"><option value="">登录后自动选角色</option></select>
+              <button class="primary-btn" id="btnYggLogin">登录</button>
+            </div>
+          </div>
+          <div class="device-status" id="yggStatus"></div>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+            <span class="muted" style="font-size:11px" id="yggComp">组件检测中…</span>
+            <button class="link-btn" id="btnYggInstall" style="padding:0">安装组件</button>
+            <span class="muted" style="font-size:11px">·</span>
+            <button class="link-btn" id="btnYggRefreshProfiles" style="padding:0">读取角色</button>
+          </div>
+          <a class="link-btn" style="text-decoration:none;margin-top:6px;display:inline-block"
+             href="https://littleskin.cn/auth/register" target="_blank" rel="noopener">没有账号？注册 LittleSkin ↗</a>
+        </div>
+      </div>
+
+      <h3 class="section-title">已保存账号</h3>
+      <div class="account-list" id="accountList"></div>
+    </section>
+
+    <!-- ============ 赞助 ============ -->
+    <section class="page" id="page-sponsor">
+      <header class="page-head">
+        <div>
+          <h2>赞助 MCLite</h2>
+          <p class="sub">用爱发电，让启动器持续更新</p>
+        </div>
+      </header>
+
+      <div class="sponsor-hero">
+        <div class="sponsor-heart">❤</div>
+        <div class="sponsor-hero-text">
+          <h3>感谢每一位支持 MCLite 的玩家</h3>
+          <p>MCLite 完全免费开源。如果它帮你省下了折腾启动器的时间，欢迎赞助支持服务器、镜像和后续开发。</p>
+        </div>
+        <div class="sponsor-actions">
+          <a class="sponsor-btn primary" href="mailto:3102327602@qq.com?subject=%E8%B5%9E%E5%8A%A9%20MCLite">邮件联系赞助</a>
+          <button class="ghost-btn" onclick="navigator.clipboard&&navigator.clipboard.writeText('3102327602@qq.com');this.textContent='已复制'">复制邮箱</button>
+        </div>
+      </div>
+
+      <div class="sponsor-grid">
+        <div class="sponsor-card sponsor-afdian">
+          <div class="sponsor-icon">💜</div>
+          <h3>爱发电</h3>
+          <img class="sponsor-afdian-qr" src="sponsor/afdian-qr.png" alt="爱发电赞助二维码">
+          <p>扫码或点按钮打开爱发电，选择金额即可赞助 MCLite。</p>
+          <a class="sponsor-btn primary" href="https://afdian.com/a/hang0313" target="_blank" rel="noopener">打开爱发电赞助</a>
+        </div>
+        <div class="sponsor-card sponsor-qr">
+          <h3>扫码邮件联系</h3>
+          <img src="sponsor/email-qr.png" alt="赞助邮箱二维码">
+          <p class="mono">3102327602@qq.com</p>
+        </div>
+        <div class="sponsor-card">
+          <div class="sponsor-icon">📧</div>
+          <h3>邮件赞助</h3>
+          <p>赞助、定制、服务器支持都可以邮件联系。标题备注「MCLite 赞助」和你的称呼。</p>
+          <a class="sponsor-btn" href="mailto:3102327602@qq.com?subject=%E8%B5%9E%E5%8A%A9%20MCLite">发邮件</a>
+        </div>
+      </div>
+
+      <div class="sponsor-thanks">
+        <h3>赞助名单</h3>
+        <p class="muted">感谢名单整理中。赞助后如果希望署名，请在邮件里告诉我。</p>
+      </div>
+    </section>
+
+    <!-- ============ 设置 ============ -->
+    <section class="page" id="page-settings">
+      <header class="page-head">
+        <div>
+          <h2>设置</h2>
+          <p class="sub">游戏目录、下载源、Java 运行时</p>
+        </div>
+      </header>
+
+      <div class="settings-grid">
+        <div class="panel">
+          <h3>游戏目录</h3>
+          <p class="panel-desc">版本、模组、资源都会存放在这里。</p>
+          <div class="inline-form">
+            <input id="setGameDir" placeholder="留空使用启动器内置目录">
+            <button class="ghost-btn" id="btnSaveGameDir">保存</button>
+          </div>
+          <button class="link-btn" id="btnUseSystemMc">改用系统 .minecraft 目录</button>
+        </div>
+
+        <div class="panel">
+          <h3>下载源</h3>
+          <p class="panel-desc">国内网络访问 Mojang 慢时可切换到 BMCLAPI 镜像。镜像失败会自动回退官方源。</p>
+          <div class="seg" id="mirrorSeg">
+            <button data-mirror="mojang">Mojang 官方</button>
+            <button data-mirror="bmclapi">BMCLAPI 镜像</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>外观</h3>
+          <p class="panel-desc">深色适合晚上，浅色在白天更清楚。</p>
+          <div class="seg" id="themeSeg">
+            <button data-theme="dark">深色</button>
+            <button data-theme="light">浅色</button>
+            <button data-theme="midnight">午夜蓝</button>
+            <button data-theme="forest">森林</button>
+            <button data-theme="ember">暖阳</button>
+            <button data-theme="sakura">樱花</button>
+            <button data-theme="ocean">深海</button>
+            <button data-theme="amethyst">紫晶</button>
+            <button data-theme="sand">沙丘</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>默认内存</h3>
+          <div class="memory-row">
+            <label><b id="setMemLabel">4096 MB</b></label>
+            <input type="range" id="setMemRange" min="1024" max="16384" step="512" value="4096">
+          </div>
+          <p class="panel-desc">建议 4-8 GB，超过物理内存会导致卡顿。</p>
+        </div>
+
+        <div class="panel">
+          <h3>附加 JVM 参数</h3>
+          <input id="setJvmArgs" placeholder="-XX:+UseG1GC -Dsun.java2d.opengl=true">
+          <button class="ghost-btn" id="btnSaveJvm">保存</button>
+        </div>
+
+        <div class="panel" style="grid-column:1/-1">
+          <h3>微软应用 Client ID（正版登录必需）</h3>
+          <p class="panel-desc">
+            微软已停用旧启动器的公开 Client ID，Mojang 也对新应用设置了白名单。
+            要登录正版账号，需要在 Azure 注册一个「公共客户端」应用，并向 Mojang 提交 AppID 申请，审核通过后把 Client ID 填在这里。
+            已有获批 ID 的话直接填入即可。
+          </p>
+          <div class="inline-form">
+            <input id="setClientId" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+            <button class="ghost-btn" id="btnSaveClientId">保存</button>
+          </div>
+          <div style="display:flex;gap:14px;margin-top:10px;flex-wrap:wrap">
+            <a class="link-btn" style="text-decoration:none" href="https://portal.azure.com/#blade/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" target="_blank" rel="noopener">注册 Azure 应用 ↗</a>
+            <a class="link-btn" style="text-decoration:none" href="https://aka.ms/mce-reviewappid" target="_blank" rel="noopener">提交 Mojang 白名单申请 ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel sponsor-panel" style="margin-bottom:14px">
+        <h3>赞助 MCLite</h3>
+        <p class="panel-desc">
+          如果 MCLite 帮到了你，欢迎赞助支持持续维护。赞助、定制、服务器支持请发邮件到：
+        </p>
+        <div class="inline-form">
+          <code id="sponsorEmail">3102327602@qq.com</code>
+          <button class="ghost-btn" id="btnCopySponsor">复制邮箱</button>
+          <a class="ghost-btn" style="text-decoration:none" href="mailto:3102327602@qq.com?subject=%E8%B5%9E%E5%8A%A9%20MCLite">邮件联系</a><a class="ghost-btn" style="text-decoration:none" href="https://afdian.com/a/hang0313" target="_blank" rel="noopener">爱发电赞助</a>
+        </div>
+        <p class="panel-desc">邮件请备注「MCLite 赞助」和你的称呼，方便回复。</p>
+      </div>
+
+      <div class="panel" style="margin-bottom:14px">
+        <h3>Java 自动下载</h3>
+        <p class="panel-desc">开启后，安装或启动游戏时若缺少匹配版本的 Java，会自动从 Mojang 官方源下载并配置，无需手动操作。</p>
+        <label class="check"><input type="checkbox" id="setAutoJava" checked> 自动下载缺失的 Java 运行时（推荐）</label>
+      </div>
+
+      <div class="panel" style="margin-bottom:14px">
+        <h3>启动自检</h3>
+        <p class="panel-desc">
+          启动器一打开就检查：Java 在不在、client jar / 依赖库 / 资源索引全不全，
+          缺了或损坏了自动重新下载。首页右上角的「自检」随时可以手动再来一次。
+        </p>
+        <label class="check" style="display:flex"><input type="checkbox" id="setAutoSelfCheck" checked> 启动时自动检查并补齐游戏文件</label>
+        <label class="check" style="display:flex;margin-top:8px"><input type="checkbox" id="setAutoAssets" checked>
+          顺带补齐贴图音效（不挡启动，几百 MB，按流量计费可关）</label>
+      </div>
+
+      <h3 class="section-title">Java 运行时</h3>
+      <div class="java-list" id="javaList"></div>
+      <div class="java-add">
+        <span>缺少 Java？自动下载 Temurin JRE：</span>
+        <button class="ghost-btn" data-java="8">安装 Java 8</button>
+        <button class="ghost-btn" data-java="17">安装 Java 17</button>
+        <button class="ghost-btn" data-java="21">安装 Java 21</button>
+      </div>
+      <div class="java-log" id="javaLog"></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- 安装向导 -->
+<div class="modal-mask" id="installModal" hidden>
+  <div class="pcl-modal">
+    <div class="modal-head">
+      <div>
+        <span class="modal-tag">安装向导</span>
+        <h3 id="modalTitle">Minecraft</h3>
+      </div>
+      <button class="modal-x" id="modalClose">×</button>
+    </div>
+    <div class="modal-body">
+      <label class="field-label">游戏版本</label>
+      <div class="field-value mono" id="modalVersion">-</div>
+
+      <label class="field-label">游戏加载器</label>
+      <div class="loader-grid" id="loaderGrid">
+        <button class="loader-card active" data-loader="vanilla">
+          <span class="loader-ico">▣</span><strong>原版</strong><small>不安装加载器</small>
+        </button>
+        <button class="loader-card" data-loader="fabric">
+          <span class="loader-ico fabric">◆</span><strong>Fabric</strong><small>轻量模组加载器</small>
+        </button>
+      </div>
+
+      <label class="field-label">版本名称（可选，用于区分多个安装）</label>
+      <input class="pcl-input" id="modalVersionName" placeholder="留空使用版本号">
+
+      <div class="modal-note">
+        将下载游戏本体、依赖库与资源文件，并安装到 <span class="mono" id="modalDir"></span>。
+      </div>
+    </div>
+    <div class="modal-foot">
+      <span class="modal-source" id="modalSource">下载源：Mojang 官方</span>
+      <div class="modal-btns">
+        <button class="pcl-ghost" id="modalCancel">取消</button>
+        <button class="pcl-primary" id="modalStart">开始下载</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 自动更新 -->
+<div class="modal-mask" id="updateModal" hidden>
+  <div class="pcl-modal" style="width:min(620px,94vw)">
+    <div class="modal-head">
+      <div>
+        <span class="modal-tag">自动更新</span>
+        <h3>发现新版本 <span id="updateLatest" class="mono"></span></h3>
+      </div>
+      <button class="modal-x" id="updateClose">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="muted" style="margin:0 0 10px">当前版本 <b id="updateCurrent" class="mono"></b></p>
+      <pre class="update-notes" id="updateNotes"></pre>
+    </div>
+    <div class="modal-foot">
+      <span class="modal-source">来自 GitHub Release</span>
+      <div class="modal-btns">
+        <button class="pcl-ghost" id="updateLater">稍后</button>
+        <button class="pcl-primary" id="updateGo">前往下载</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 下载任务管理器 -->
+<div class="task-dock" id="taskDock">
+  <div class="task-dock-head" id="taskDockHead">
+    <span class="td-title">下载管理 <b id="taskCount">0</b></span>
+    <span class="td-actions">
+      <button id="taskClear" title="清空已完成">清空</button>
+      <button id="taskToggle" title="收起/展开">▾</button>
+    </span>
+  </div>
+  <div class="task-dock-body" id="taskList"></div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<div class="modal-mask" id="mirrorMask" hidden>
+  <div class="pcl-modal" style="width:min(1180px,96vw);height:min(780px,92vh);display:flex;flex-direction:column;padding:0">
+    <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)">
+      <b style="font-size:15px">MCLite 镜像站</b>
+      <span class="muted" id="mirrorSiteUrl" style="font-size:11px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+      <button class="ghost-btn" id="mirrorReload">刷新</button>
+      <button class="ghost-btn" id="mirrorClose">关闭</button>
+    </div>
+    <iframe id="mirrorFrame" title="MCLite 镜像站" style="flex:1;width:100%;border:0;background:#fff"></iframe>
+  </div>
+</div>
+
+<script src="app.js"></script>
+<!-- 启动自检：查缺失/损坏的 Java 与游戏文件并自动补 -->
+<script src="selfcheck.js"></script>
+
+</body>
+</html>

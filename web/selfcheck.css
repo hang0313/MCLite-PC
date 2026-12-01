@@ -1,0 +1,97 @@
+/* ==================================================================
+   启动自检弹窗（PC）
+   配色全部走主题变量，九套主题里都能看。
+   ================================================================== */
+
+.sc-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(4, 7, 11, .68);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.sc-mask[hidden] { display: none !important; }
+
+.sc-box {
+  width: min(600px, 94vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: linear-gradient(160deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  padding: 18px;
+}
+
+.sc-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 12px; margin-bottom: 12px;
+}
+.sc-head strong { font-size: 17px; display: block; color: var(--text); }
+.sc-head span { font-size: 12px; color: var(--text-3); display: block; margin-top: 3px; }
+.sc-x {
+  border: 0; background: transparent; color: var(--text-3);
+  font-size: 24px; line-height: 1; cursor: pointer; padding: 0 4px;
+}
+.sc-x:hover { color: var(--text); }
+
+.sc-steps { display: flex; flex-direction: column; gap: 7px; margin: 10px 0 12px; }
+.sc-step {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 11px; border-radius: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.sc-step .sc-ico {
+  flex: 0 0 auto; width: 21px; height: 21px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 12px; font-weight: 800;
+  background: rgba(140, 160, 180, .15); color: var(--text-3);
+}
+.sc-step.ok .sc-ico { background: rgba(74, 222, 128, .16); color: var(--green); }
+.sc-step.warn .sc-ico { background: rgba(251, 191, 36, .16); color: var(--amber); }
+.sc-step .sc-txt { flex: 1; min-width: 0; }
+.sc-step .sc-txt small {
+  display: block; color: var(--text-3); font-size: 11px; margin-top: 2px;
+}
+
+.sc-track {
+  height: 7px; border-radius: 5px;
+  background: var(--line-strong); overflow: hidden; margin: 4px 0 10px;
+}
+.sc-track i {
+  display: block; height: 100%; width: 0;
+  background: linear-gradient(90deg, var(--green), var(--green-dim));
+  transition: width .3s;
+}
+
+.sc-log {
+  height: 132px; overflow-y: auto; padding: 9px 11px;
+  background: var(--bg-2); border: 1px solid var(--line);
+  border-radius: 10px;
+  font-family: ui-monospace, Consolas, "Cascadia Mono", monospace;
+  font-size: 11.5px; line-height: 1.65; color: var(--text-2);
+  white-space: pre-wrap; word-break: break-all;
+}
+
+.sc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.sc-actions button { flex: 1 1 auto; min-height: 36px; }
+
+.sc-note {
+  margin-top: 10px; font-size: 12px; line-height: 1.6; color: var(--amber);
+  background: rgba(251, 191, 36, .08);
+  border: 1px solid rgba(251, 191, 36, .26);
+  border-radius: 10px; padding: 9px 11px;
+}
+.sc-note.good { color: var(--green); background: rgba(74, 222, 128, .08); border-color: rgba(74, 222, 128, .26); }
+
+/* 首页那个「自检」按钮上的小红点：有缺失项时提示一下 */
+.gc-dot {
+  display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--amber); margin-left: 5px; vertical-align: 1px;
+}

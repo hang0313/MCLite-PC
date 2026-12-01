@@ -1,0 +1,5 @@
+# MCLite 核心启动器（launcher.py）零第三方依赖，仅需 Python 3.10+，无需安装任何包。
+#
+# 以下依赖仅在「桌面模式」（desktop.py，原生 WebView 窗口、打包成单文件 exe）时需要：
+pywebview
+pyinstaller

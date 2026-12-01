@@ -1,0 +1,181 @@
+/* ==================================================================
+   MCLite 追加主题：深海 / 紫晶 / 沙丘
+   在 style.css 的深色/浅色/午夜蓝/森林/暖阳/樱花之后再叠三套，
+   共九套。这一层只覆盖变量与少数写死颜色的面板，规则同权重写在后面，
+   直接盖掉 style.css 里的旧值。
+   ================================================================== */
+
+#themeSeg { flex-wrap: wrap; }
+#themeSeg button { font-size: 12.5px; padding: 8px 10px; flex: 1 1 auto; white-space: nowrap; }
+
+/* ---------------- 深海：青绿主色 ---------------- */
+body[data-theme="ocean"] {
+  --bg: #04121a;
+  --bg-2: #071b26;
+  --panel: #0a2130;
+  --panel-2: #0e2b3d;
+  --line: #143a50;
+  --line-soft: #0f2b3c;
+  --line-strong: #1e4f6b;
+  --text: #e2f6ff;
+  --text-2: #9fc4d6;
+  --text-3: #63899c;
+  --green: #38d9c5;
+  --green-dim: #14b8a6;
+  --green-glow: rgba(56, 217, 197, .20);
+  --blue: #60a5fa;
+  --amber: #fbbf24;
+  --red: #fb7185;
+  --purple: #a78bfa;
+  --shadow: 0 16px 42px rgba(0, 0, 0, .55);
+  --brand-bg: linear-gradient(145deg, rgba(56, 217, 197, .24), rgba(56, 217, 197, .05));
+  --nav-active: rgba(56, 217, 197, .14);
+  --btn-text: #02201c;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1100px 620px at 8% -12%, rgba(20, 184, 166, .20), transparent 60%),
+    radial-gradient(900px 560px at 102% 2%, rgba(96, 165, 250, .14), transparent 58%),
+    radial-gradient(760px 520px at 55% 108%, rgba(56, 217, 197, .07), transparent 62%);
+}
+
+/* ---------------- 紫晶：紫色主色 ---------------- */
+body[data-theme="amethyst"] {
+  --bg: #0b0714;
+  --bg-2: #120b20;
+  --panel: #180f2b;
+  --panel-2: #1f1436;
+  --line: #2c1f47;
+  --line-soft: #221738;
+  --line-strong: #43306b;
+  --text: #f1e9ff;
+  --text-2: #bfaedd;
+  --text-3: #8574a5;
+  --green: #a78bfa;
+  --green-dim: #8b5cf6;
+  --green-glow: rgba(167, 139, 250, .22);
+  --blue: #c4b5fd;
+  --amber: #fbbf24;
+  --red: #fb7185;
+  --purple: #f0abfc;
+  --shadow: 0 16px 42px rgba(0, 0, 0, .58);
+  --brand-bg: linear-gradient(145deg, rgba(167, 139, 250, .26), rgba(167, 139, 250, .05));
+  --nav-active: rgba(167, 139, 250, .16);
+  --btn-text: #14071f;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1100px 620px at 8% -12%, rgba(139, 92, 246, .22), transparent 60%),
+    radial-gradient(900px 560px at 102% 2%, rgba(240, 171, 252, .12), transparent 58%),
+    radial-gradient(760px 520px at 55% 108%, rgba(167, 139, 250, .08), transparent 62%);
+}
+
+/* ---------------- 沙丘：浅色 + 赭石主色 ---------------- */
+body[data-theme="sand"] {
+  --bg: #f7f1e3;
+  --bg-2: #fffdf7;
+  --panel: #fffdf7;
+  --panel-2: #f6efe0;
+  --line: #e6dcc7;
+  --line-soft: #efe7d5;
+  --line-strong: #d8c9ac;
+  --text: #2e2a20;
+  --text-2: #5f5647;
+  --text-3: #8d8272;
+  --green: #b45309;
+  --green-dim: #92400e;
+  --green-glow: rgba(180, 83, 9, .16);
+  --blue: #1d4ed8;
+  --amber: #a16207;
+  --red: #be123c;
+  --purple: #7c3aed;
+  --shadow: 0 8px 26px rgba(120, 96, 60, .14);
+  --brand-bg: linear-gradient(145deg, rgba(180, 83, 9, .14), rgba(180, 83, 9, .04));
+  --nav-active: rgba(180, 83, 9, .10);
+  --btn-text: #fffaf3;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(900px 500px at 12% -10%, rgba(180, 83, 9, .10), transparent 62%),
+    radial-gradient(700px 420px at 96% 4%, rgba(124, 58, 237, .06), transparent 60%);
+}
+
+/* 沙丘是浅色：把 style.css 里 .light 写死的白面板 / 冷灰底换成沙色 */
+body[data-theme="sand"] .sidebar {
+  background: linear-gradient(180deg, #fffdf7, #f6efe0);
+}
+body[data-theme="sand"] .panel,
+body[data-theme="sand"] .stat,
+body[data-theme="sand"] .env-card,
+body[data-theme="sand"] .progress-wrap,
+body[data-theme="sand"] .ver-card,
+body[data-theme="sand"] .mr-card,
+body[data-theme="sand"] .mod-row,
+body[data-theme="sand"] .bedrock-state,
+body[data-theme="sand"] .account-list > *,
+body[data-theme="sand"] .source-card,
+body[data-theme="sand"] .pack-row,
+body[data-theme="sand"] .pack-tabs,
+body[data-theme="sand"] .tc-card,
+body[data-theme="sand"] .task-card {
+  background: var(--panel);
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+}
+body[data-theme="sand"] .hero-left {
+  background:
+    radial-gradient(600px 300px at 88% -8%, rgba(180, 83, 9, .12), transparent 60%),
+    linear-gradient(150deg, #fffdf7, #f8f1e2);
+  border-color: var(--line-strong);
+}
+body[data-theme="sand"] .task-dock {
+  background: var(--panel);
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+}
+body[data-theme="sand"] .task-dock-head {
+  background: linear-gradient(110deg, rgba(180, 83, 9, .10), transparent);
+}
+body[data-theme="sand"] .nav-item:hover,
+body[data-theme="sand"] .mini-account:hover {
+  background: rgba(180, 83, 9, .07);
+}
+body[data-theme="sand"] .nav-item.active { background: var(--nav-active); }
+body[data-theme="sand"] .ghost-btn {
+  background: var(--panel-2);
+  color: var(--text-2);
+  border-color: var(--line);
+}
+body[data-theme="sand"] .ghost-btn:hover { background: #efe5d0; color: var(--text); }
+body[data-theme="sand"] input[type="email"],
+body[data-theme="sand"] input[type="number"],
+body[data-theme="sand"] input[type="text"],
+body[data-theme="sand"] input:not([type]),
+body[data-theme="sand"] select,
+body[data-theme="sand"] textarea,
+body[data-theme="sand"] .pcl-input {
+  background: #fffdf8;
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+body[data-theme="sand"] .seg { background: #efe5d0; }
+body[data-theme="sand"] .seg button { color: var(--text-3); }
+body[data-theme="sand"] .seg button.active {
+  background: #fffdf7;
+  color: var(--green);
+  box-shadow: 0 1px 4px rgba(120, 96, 60, .14);
+}
+body[data-theme="sand"] .play-btn {
+  background: linear-gradient(135deg, #d97706, #b45309 62%, #92400e);
+  color: #fffaf3;
+  box-shadow: 0 10px 30px rgba(180, 83, 9, .28), inset 0 1px 0 rgba(255, 255, 255, .30);
+}
+body[data-theme="sand"] .brand-mark {
+  background: var(--brand-bg);
+  border-color: rgba(180, 83, 9, .30);
+  color: var(--green);
+}
+body[data-theme="sand"] .tag,
+body[data-theme="sand"] .ver-meta span {
+  background: var(--panel-2);
+  color: var(--text-2);
+  border-color: var(--line);
+}
+body[data-theme="sand"] .log-panel { background: #2e2a20; }
