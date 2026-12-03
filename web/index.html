@@ -259,6 +259,12 @@
         </div>
       </header>
 
+        <div class="env-bar">
+          <div class="env-text"><b>环境配方</b><span>把当前版本、加载器和模组列表打包，朋友导入后一键复刻。</span></div>
+          <button class="ghost-btn" id="btnEnvExport">导出当前环境</button>
+          <label class="ghost-btn env-import-label">导入配方<input type="file" id="envImport" accept=".json,application/json" hidden></label>
+        </div>
+
       <div class="tabs">
         <button class="tab active" data-tab="local">本地模组</button>
         <button class="tab" data-tab="browse">Java 版下载</button>
@@ -270,6 +276,7 @@
       </div>
 
       <div class="tab-panel" id="tab-browse">
+
         <div class="search-bar">
           <input id="mrQuery" placeholder="搜索模组，例如 sodium / jei / create">
           <select id="mrSort" class="compact">
@@ -306,7 +313,12 @@
           </div>
         </div>
         <div class="dl-tip">支持全部 Java 版本与主流加载器，选择「全部版本」自动下载适配的最新文件。</div>
+        <div class="dl-tip" id="mrCountTip"></div>
         <div class="mr-list" id="mrList"></div>
+        <div style="display:flex;justify-content:center;margin-top:14px">
+          <button class="ghost-btn" id="btnMrMore" hidden>加载更多结果</button>
+        </div>
+
       </div>
 
       <div class="tab-panel" id="tab-bedrockmods">

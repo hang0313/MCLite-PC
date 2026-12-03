@@ -802,48 +802,37 @@
     if (state.installed.some((v) => v.id === prev)) tgt.value = prev;
   }
 
-  async function doMrSearch() {
-    const box = $("#mrList");
-    const q = $("#mrQuery").value.trim();
-    box.innerHTML = `<div class="empty"><span class="spinner"></span> 搜索中…</div>`;
-    try {
-      const d = await api("/api/mods/search?q=" + encodeURIComponent(q) +
-        "&loader=" + encodeURIComponent(currentLoader()) +
-        "&mc=" + encodeURIComponent(searchMCVersion()) +
-        "&sort=" + encodeURIComponent($("#mrSort").value));
-      const hits = d.hits || [];
-      if (!hits.length) {
-        box.innerHTML = `<div class="empty"><strong>没有结果</strong>换个关键词试试</div>`;
-        return;
-      }
-      box.innerHTML = hits.map((h) => `
-        <div class="mr-card">
-          <div class="mr-head">
-            ${h.icon ? `<img src="${esc(h.icon)}" alt="" loading="lazy">` : `<div class="mod-icon">${esc(h.title[0])}</div>`}
-            <div class="mr-title">
-              <strong>${esc(h.title)}</strong>
-              <span>by ${esc(h.author || "?")}</span>
-            </div>
-          </div>
-          <div class="mr-desc">${esc(h.description || "")}</div>
-          <div class="mr-foot">
-            <div class="mr-dl"><span>↓ ${fmtNum(h.downloads)}</span><span>♥ ${fmtNum(h.follows)}</span></div>
-            <button class="vc-btn accent" data-proj="${esc(h.slug || h.id)}" style="flex:0 0 auto;padding:6px 12px">安装</button>
-          </div>
-        </div>`).join("");
+  let mrOffset = 0, mrTotal = 0, mrHits = [];
 
-      $$("[data-proj]", box).forEach((b) => b.addEventListener("click", async () => {
+  function mrCard(h) {
+    return `<div class="mr-card">
+      <div class="mr-head">
+        ${h.icon ? `<img src="${esc(h.icon)}" alt="" loading="lazy">` : `<div class="mod-icon">${esc((h.title || "?")[0])}</div>`}
+        <div class="mr-title">
+          <strong>${esc(h.title)}</strong>
+          <span>by ${esc(h.author || "?")}</span>
+        </div>
+      </div>
+      <div class="mr-desc">${esc(h.description || "")}</div>
+      <div class="mr-foot">
+        <div class="mr-dl"><span>↓ ${fmtNum(h.downloads)}</span><span>♥ ${fmtNum(h.follows)}</span></div>
+        <button class="vc-btn accent" data-proj="${esc(h.slug || h.id)}" style="flex:0 0 auto;padding:6px 12px">安装</button>
+      </div>
+    </div>`;
+  }
+
+  function bindMrInstall(root) {
+    $$("[data-proj]", root).forEach((b) => {
+      if (b.dataset.bound) return;
+      b.dataset.bound = "1";
+      b.addEventListener("click", async () => {
         const old = b.textContent;
         b.textContent = "安装中…";
         b.disabled = true;
         try {
           const target = installTarget();
           const r = await api("/api/mods/install", {
-            body: {
-              version: target,
-              project: b.dataset.proj,
-              loader: currentLoader(),
-            },
+            body: { version: target, project: b.dataset.proj, loader: currentLoader() },
           });
           toast(`已下载 ${r.name || r.file}` + (target ? ` → ${target}` : ""));
           loadLocalMods();
@@ -854,10 +843,101 @@
           b.textContent = old;
           b.disabled = false;
         }
-      }));
-    } catch (e) {
-      box.innerHTML = `<div class="empty"><strong>搜索失败</strong>${esc(e.message)}</div>`;
+      });
+    });
+  }
+
+  async function doMrSearch(more = false) {
+    more = more === true;
+    const box = $("#mrList");
+    const q = $("#mrQuery").value.trim();
+    if (!more) {
+      mrOffset = 0;
+      mrTotal = 0;
+      mrHits = [];
+      box.innerHTML = `<div class="empty"><span class="spinner"></span> 搜索中…</div>`;
+      $("#btnMrMore").hidden = true;
+    } else {
+      $("#btnMrMore").disabled = true;
+      $("#btnMrMore").textContent = "加载中…";
     }
+    try {
+      const d = await api("/api/mods/search?q=" + encodeURIComponent(q) +
+        "&loader=" + encodeURIComponent(currentLoader()) +
+        "&mc=" + encodeURIComponent(searchMCVersion()) +
+        "&sort=" + encodeURIComponent($("#mrSort").value) +
+        "&limit=20&offset=" + mrOffset);
+      const hits = d.hits || [];
+      mrTotal = Number(d.total || 0) || (mrOffset + hits.length);
+      if (!hits.length && !more) {
+        box.innerHTML = `<div class="empty"><strong>没有结果</strong>换个关键词试试</div>`;
+        $("#mrCountTip").textContent = "共 0 个结果";
+        return;
+      }
+      if (more) {
+        box.insertAdjacentHTML("beforeend", hits.map(mrCard).join(""));
+      } else {
+        box.innerHTML = hits.map(mrCard).join("");
+      }
+      mrOffset += hits.length;
+      $("#mrCountTip").textContent = `共 ${mrTotal} 个结果，已显示 ${mrOffset} 个`;
+      $("#btnMrMore").hidden = mrOffset >= mrTotal || hits.length === 0;
+      $("#btnMrMore").disabled = false;
+      $("#btnMrMore").textContent = "加载更多结果";
+      bindMrInstall(box);
+    } catch (e) {
+      if (!more) box.innerHTML = `<div class="empty"><strong>搜索失败</strong>${esc(e.message)}</div>`;
+      else toast(e.message, "err");
+      if (more) {
+        $("#btnMrMore").disabled = false;
+        $("#btnMrMore").textContent = "加载更多结果";
+      }
+    }
+  }
+
+  async function exportEnvRecipe() {
+    const vid = $("#modVersionSel").value || state.modVersion || state.launchVersion || "";
+    if (!vid) { toast("先在右上角选择一个已安装版本", "err"); return; }
+    try {
+      const d = await api("/api/env/export?version=" + encodeURIComponent(vid));
+      const text = d.text || JSON.stringify(d.recipe || {}, null, 2);
+      if (typeof Android !== "undefined" && Android.copyText) {
+        Android.copyText(text);
+        toast("环境配方已复制，可粘贴保存为 .json");
+      } else {
+        const blob = new Blob([text], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `MCLite-${(d.recipe && d.recipe.gameVersion) || vid}.mclite-env.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        toast("环境配方已导出");
+      }
+    } catch (e) { toast(e.message, "err"); }
+  }
+
+  async function importEnvRecipe(file) {
+    if (!file) return;
+    try {
+      let text = "";
+      if (file.text) text = await file.text();
+      else text = await new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result || ""));
+        fr.onerror = () => reject(fr.error);
+        fr.readAsText(file);
+      });
+      const recipe = JSON.parse(text);
+      toast("正在按配方安装模组，请稍候…");
+      const d = await api("/api/env/import", {
+        body: { recipe, target: $("#modVersionSel").value || "" },
+      });
+      toast(d.message || "配方导入完成");
+      loadLocalMods();
+      refreshModCount();
+    } catch (e) { toast(e.message, "err"); }
   }
 
   function fmtNum(n) {
@@ -867,11 +947,11 @@
     return String(n);
   }
 
-  $("#btnMrSearch").addEventListener("click", doMrSearch);
-  $("#mrQuery").addEventListener("keydown", (e) => { if (e.key === "Enter") doMrSearch(); });
-  $("#mrSort").addEventListener("change", doMrSearch);
-  $("#mrLoader").addEventListener("change", doMrSearch);
-  $("#mrVersion").addEventListener("change", doMrSearch);
+  $("#btnMrSearch").addEventListener("click", () => doMrSearch(false));
+  $("#mrQuery").addEventListener("keydown", (e) => { if (e.key === "Enter") doMrSearch(false); });
+  $("#mrSort").addEventListener("change", () => doMrSearch(false));
+  $("#mrLoader").addEventListener("change", () => doMrSearch(false));
+  $("#mrVersion").addEventListener("change", () => doMrSearch(false));
 
   // ---------- 基岩版模组下载 ----------
   async function loadBedrockMods() {

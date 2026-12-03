@@ -24,14 +24,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from core import (auth, backup, bedrock, bedrock_game, bedrock_mods, config, convert, doctor,  # noqa: E402
+from core import (auth, backup, bedrock, bedrock_game, bedrock_mods, config, convert, doctor, recipe,  # noqa: E402
                   crossplay, java, lan, modpack, mods, mojang, selfcheck, tasks,
                   terracotta, wan, yggdrasil)
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("MCLITE_PORT", "8722"))
 WEB = config.WEB
-APP_VERSION = "1.2"
+APP_VERSION = "1.3"
 
 # 内存中的临时下载件（转换结果）
 _DOWNLOADS: dict[str, tuple[bytes, str, float]] = {}
@@ -233,6 +233,26 @@ def api_doctor_export(body: dict) -> dict:
     p = out_dir / time.strftime("MCLite-急救报告-%Y%m%d-%H%M%S.md")
     p.write_text(report or "暂无内容", encoding="utf-8")
     return {"ok": True, "path": str(p), "report": report}
+
+
+# ---------------- 环境配方 ----------------
+
+def api_env_export(q: dict) -> dict:
+    vid = str(q.get("version", [""])[0]).strip()
+    try:
+        return recipe.export_env(vid)
+    except Exception as e:  # noqa: BLE001
+        raise ApiError(str(e))
+
+
+def api_env_import(body: dict) -> dict:
+    r = body.get("recipe")
+    if not isinstance(r, dict):
+        raise ApiError("配方格式不正确")
+    try:
+        return recipe.import_env(r, str(body.get("target", "")).strip())
+    except Exception as e:  # noqa: BLE001
+        raise ApiError(str(e))
 
 
 def api_config(body: dict) -> dict:
@@ -1232,6 +1252,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_backup_open(q))
         if path == "/api/doctor/scan":
             return self._json(api_doctor_scan(q))
+        if path == "/api/env/export":
+            return self._json(api_env_export(q))
         if path == "/api/versions":
             return self._json(api_versions(q))
         if path == "/api/version/check":
@@ -1347,6 +1369,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_doctor_apply(body))
         if path == "/api/doctor/export":
             return self._json(api_doctor_export(body))
+        if path == "/api/env/import":
+            return self._json(api_env_import(body))
         if path == "/api/accounts/offline":
             return self._json(api_account_offline(body))
         if path == "/api/accounts/login/start":
