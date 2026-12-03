@@ -123,6 +123,7 @@
     if (name === "modpack") loadPacks();
     if (name === "bedrock") loadBedrock();
     if (name === "settings") renderSettings();
+    if (name === "backup") loadBackups();
     if (name === "accounts") renderAccounts();
     if (name === "multiplayer") loadMultiplayer();
     if (name === "versions" && !state.versions.length) loadVersions();
@@ -2570,6 +2571,103 @@
       } catch (e) { /* 离线或 GitHub 限流时静默 */ }
     }, 1800);
   })();
+
+
+  // ---------- 世界时光机 ----------
+  function backupSize(n) {
+    n = Number(n || 0);
+    if (n > 1024 * 1024 * 1024) return (n / 1024 / 1024 / 1024).toFixed(1) + " GB";
+    if (n > 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + " MB";
+    if (n > 1024) return (n / 1024).toFixed(0) + " KB";
+    return n + " B";
+  }
+
+  async function loadBackups() {
+    const box = $("#backupList");
+    if (!box) return;
+    box.innerHTML = '<div class="empty"><span class="spinner"></span> 正在读取快照…</div>';
+    try {
+      const d = await api("/api/backup/list");
+      if (!d.ok) throw new Error(d.error || "读取失败");
+      const auto = $("#setAutoBackup");
+      if (auto) auto.checked = !!d.auto;
+      $("#backupSummary").textContent =
+        `${d.count || 0} 份快照  ·  ${d.savesDir || "存档目录"}`;
+      if (!d.count) {
+        box.innerHTML = `<div class="empty"><strong>还没有快照</strong>下一次启动游戏会自动留档，也可以点右上角「立即备份」。</div>`;
+        return;
+      }
+      box.innerHTML = d.snapshots.map((s) => {
+        const worlds = (s.worlds || []).map((w) => `<span class="backup-world">${esc(w)}</span>`).join("")
+          || '<span class="backup-world">存档</span>';
+        const kind = s.kind === "auto" ? "自动" : s.kind === "manual" ? "手动" : "回滚前";
+        const cls = s.kind === "auto" ? "auto" : s.kind === "manual" ? "manual" : "";
+        return `<div class="backup-item">
+          <div class="backup-time"><b>${esc(s.createdText || s.created || "")}<span class="backup-kind ${cls}">${kind}</span></b>
+            <span>${esc(s.id || "")}</span></div>
+          <div class="backup-worlds">${worlds}</div>
+          <div class="backup-size">${backupSize(s.size)}</div>
+          <div class="backup-actions">
+            <button class="restore" data-backup-restore="${esc(s.id)}">恢复</button>
+            <button class="danger" data-backup-delete="${esc(s.id)}">删除</button>
+          </div>
+        </div>`;
+      }).join("");
+    } catch (e) {
+      box.innerHTML = `<div class="empty"><strong>读取失败</strong>${esc(e.message)}</div>`;
+    }
+  }
+
+  function bindBackupUI() {
+    const now = $("#btnBackupNow");
+    if (!now) return;
+    now.addEventListener("click", async () => {
+      now.disabled = true;
+      now.textContent = "备份中…";
+      try {
+        const d = await api("/api/backup/create", { body: {} });
+        if (d.skipped) toast(d.reason || "没有需要备份的存档");
+        else toast("已创建快照：" + ((d.snapshot && d.snapshot.worlds) || []).join("、"));
+        loadBackups();
+      } catch (e) { toast(e.message, "err"); }
+      finally { now.disabled = false; now.textContent = "立即备份"; }
+    });
+    $("#btnBackupRefresh").addEventListener("click", loadBackups);
+    $("#btnBackupOpen").addEventListener("click", async () => {
+      try { await api("/api/backup/open"); } catch (e) { toast(e.message, "err"); }
+    });
+    $("#setAutoBackup").addEventListener("change", async (e) => {
+      try {
+        await api("/api/config", { body: { auto_backup: e.target.checked } });
+        toast(e.target.checked ? "已开启启动前自动快照" : "已关闭启动前自动快照");
+        loadBackups();
+      } catch (err) { toast(err.message, "err"); }
+    });
+    $("#backupList").addEventListener("click", async (e) => {
+      const r = e.target.closest("[data-backup-restore]");
+      const d = e.target.closest("[data-backup-delete]");
+      if (r) {
+        const id = r.dataset.backupRestore;
+        if (!confirm("恢复这个快照会覆盖当前存档。继续前会自动再留一份 safety 快照，确定恢复？")) return;
+        try {
+          const x = await api("/api/backup/restore", { body: { id } });
+          toast("已恢复：" + ((x.worlds || []).join("、") || "存档"));
+          loadBackups();
+        } catch (err) { toast(err.message, "err"); }
+      }
+      if (d) {
+        const id = d.dataset.backupDelete;
+        if (!confirm("删除这个快照？删除后无法从启动器恢复。")) return;
+        try {
+          await api("/api/backup/delete", { body: { id } });
+          toast("已删除快照");
+          loadBackups();
+        } catch (err) { toast(err.message, "err"); }
+      }
+    });
+  }
+
+  bindBackupUI();
 
   // ---------- 初始化 ----------
   loadStatus();

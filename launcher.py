@@ -24,14 +24,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from core import (auth, bedrock, bedrock_game, bedrock_mods, config, convert,  # noqa: E402
+from core import (auth, backup, bedrock, bedrock_game, bedrock_mods, config, convert,  # noqa: E402
                   crossplay, java, lan, modpack, mods, mojang, selfcheck, tasks,
                   terracotta, wan, yggdrasil)
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("MCLITE_PORT", "8722"))
 WEB = config.WEB
-APP_VERSION = "1.0"
+APP_VERSION = "1.1"
 
 # 内存中的临时下载件（转换结果）
 _DOWNLOADS: dict[str, tuple[bytes, str, float]] = {}
@@ -133,6 +133,41 @@ def api_update(q: dict) -> dict:
 def _played_stats(vers: list[dict]) -> list[dict]:
     out = list(vers)
     return out[:60]
+
+
+# ---------------- 世界时光机 ----------------
+
+def api_backup_list(q: dict) -> dict:
+    return backup.list_snapshots()
+
+
+def api_backup_create(q: dict) -> dict:
+    return backup.create("manual", True)
+
+
+def api_backup_restore(body: dict) -> dict:
+    sid = str(body.get("id", "")).strip()
+    if not sid:
+        raise ApiError("缺少快照 id")
+    try:
+        return backup.restore(sid)
+    except Exception as e:  # noqa: BLE001
+        raise ApiError(f"恢复失败：{e}")
+
+
+def api_backup_delete(body: dict) -> dict:
+    sid = str(body.get("id", "")).strip()
+    if not sid:
+        raise ApiError("缺少快照 id")
+    try:
+        return backup.delete(sid)
+    except Exception as e:  # noqa: BLE001
+        raise ApiError(f"删除失败：{e}")
+
+
+def api_backup_open(q: dict) -> dict:
+    backup.open_dir()
+    return {"ok": True}
 
 
 def api_config(body: dict) -> dict:
@@ -526,6 +561,18 @@ def api_launch(body: dict, emit):
                                    str(body.get("server") or ""),
                                    int(body.get("serverPort") or 0))
     emit({"kind": "log", "message": "命令: " + " ".join(cmd[:4]) + " … (共 %d 参数)" % len(cmd)})
+
+    # 世界时光机：启动前自动留档（世界没变化时指纹会跳过）
+    try:
+        b = backup.auto_before_launch()
+        if b.get("skipped"):
+            if b.get("reason") == "存档没有变化":
+                emit({"kind": "log", "message": "世界时光机：存档没有变化，跳过重复快照"})
+        else:
+            names = "、".join(b.get("snapshot", {}).get("worlds", [])) or "存档"
+            emit({"kind": "log", "message": f"世界时光机：已为 {names} 留档"})
+    except Exception as e:  # noqa: BLE001
+        emit({"kind": "log", "message": f"世界时光机：本次快照失败，已跳过（{e}）"})
 
     config.mods_dir(vid).mkdir(parents=True, exist_ok=True)
     cwd.mkdir(parents=True, exist_ok=True)
@@ -1114,6 +1161,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_status(q))
         if path == "/api/update":
             return self._json(api_update(q))
+        if path == "/api/backup/list":
+            return self._json(api_backup_list(q))
+        if path == "/api/backup/open":
+            return self._json(api_backup_open(q))
         if path == "/api/versions":
             return self._json(api_versions(q))
         if path == "/api/version/check":
@@ -1219,6 +1270,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_ygg_login(body))
         if path == "/api/config":
             return self._json(api_config(body))
+        if path == "/api/backup/create":
+            return self._json(api_backup_create(body))
+        if path == "/api/backup/restore":
+            return self._json(api_backup_restore(body))
+        if path == "/api/backup/delete":
+            return self._json(api_backup_delete(body))
         if path == "/api/accounts/offline":
             return self._json(api_account_offline(body))
         if path == "/api/accounts/login/start":

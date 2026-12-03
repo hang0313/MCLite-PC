@@ -1,4 +1,4 @@
-﻿"""全局配置与路径管理。"""
+"""全局配置与路径管理。"""
 from __future__ import annotations
 
 import json
@@ -38,6 +38,8 @@ DEFAULT_CONFIG = {
     "auto_selfcheck": True,
     # 自检顺带补贴图音效（不挡启动，几百 MB；按流量计费时可以关）
     "auto_assets": True,
+    # 每次启动前自动给存档留一份快照（世界时光机）
+    "auto_backup": True,
     # 下载源：默认走国内镜像（失败会自动回退官方源，所以默认开更划算）
     "mirror": "bmclapi",
     # 自建镜像站地址（mirror 设为 mclite 时使用）

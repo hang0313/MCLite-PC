@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -60,6 +60,10 @@
       <button class="nav-item" data-page="accounts">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8z"/></svg>
         <span>账号</span>
+      </button>
+      <button class="nav-item" data-page="backup">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>时光机</span>
       </button>
       <button class="nav-item" data-page="sponsor">
         <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-9.5-9A5.5 5.5 0 0 1 12 5.5 5.5 5.5 0 0 1 21.5 12c-2 4.3-9.5 9-9.5 9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
@@ -597,6 +601,43 @@
 
       <h3 class="section-title">已保存账号</h3>
       <div class="account-list" id="accountList"></div>
+    </section>
+
+    <!-- ============ 世界时光机 ============ -->
+    <section class="page" id="page-backup">
+      <header class="page-head">
+        <div>
+          <h2>世界时光机</h2>
+          <p class="sub">每次启动前，自动给存档留一份快照。世界改坏了，一键回到上一份。</p>
+        </div>
+        <div class="head-actions">
+          <button class="primary-btn" id="btnBackupNow">立即备份</button>
+          <button class="ghost-btn" id="btnBackupOpen">打开目录</button>
+        </div>
+      </header>
+
+      <div class="backup-hero">
+        <div class="backup-hero-main">
+          <span class="backup-kicker">AUTO SNAPSHOT</span>
+          <h3>不是备份文件夹，是世界的时间线。</h3>
+          <p>启动游戏前自动留档；存档没变化就不重复占用空间。回滚前还会再留一份 safety 快照，避免操作本身把当前进度弄丢。</p>
+        </div>
+        <div class="backup-badges">
+          <div><b>自动</b><span>启动前留档</span></div>
+          <div><b>指纹</b><span>没变化不重复</span></div>
+          <div><b>回滚</b><span>带安全快照</span></div>
+        </div>
+      </div>
+
+      <div class="backup-toolbar">
+        <label class="check"><input type="checkbox" id="setAutoBackup" checked> 启动前自动快照</label>
+        <span class="backup-summary" id="backupSummary">正在读取…</span>
+        <button class="ghost-btn" id="btnBackupRefresh">刷新</button>
+      </div>
+
+      <div class="backup-list" id="backupList">
+        <div class="empty"><span class="spinner"></span> 正在读取快照…</div>
+      </div>
     </section>
 
     <!-- ============ 赞助 ============ -->
