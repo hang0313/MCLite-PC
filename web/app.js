@@ -123,6 +123,7 @@
     if (name === "modpack") loadPacks();
     if (name === "bedrock") loadBedrock();
     if (name === "settings") renderSettings();
+    if (name === "doctor") loadDoctor();
     if (name === "backup") loadBackups();
     if (name === "accounts") renderAccounts();
     if (name === "multiplayer") loadMultiplayer();
@@ -2668,6 +2669,101 @@
   }
 
   bindBackupUI();
+
+
+  // ---------- 崩溃急救 ----------
+  let doctorLast = null;
+  let doctorFixes = [];
+
+  function doctorVersion() {
+    try { return (state && (state.launchVersion || state.lastVersion)) || ""; } catch { return ""; }
+  }
+
+  async function loadDoctor() {
+    const box = $("#doctorResult");
+    if (!box) return;
+    box.innerHTML = '<div class="empty"><span class="spinner"></span> 正在读取日志…</div>';
+    try {
+      const d = await api("/api/doctor/scan?version=" + encodeURIComponent(doctorVersion()));
+      doctorLast = d;
+      doctorFixes = [];
+      const issues = d.issues || [];
+      const summary = `<div class="doctor-summary">
+        <b>${esc(d.summary || "")}</b>
+        <span>${d.logPath ? "日志：" + esc(d.logPath) : "还没有日志"}</span>
+        <span>${d.logTime ? esc(d.logTime) : ""}</span>
+        <span>${d.mods || 0} 个模组 · 内存 ${d.memory || "?"} MB</span>
+      </div>`;
+      if (!issues.length) {
+        box.innerHTML = summary + `<div class="empty"><strong>这次没找到明显问题</strong>如果游戏仍然崩溃，把完整 crash-report 发到 GitHub Issue，或者先回滚到上一份存档。</div>`;
+        return;
+      }
+      const cards = issues.map((it) => {
+        const sev = it.severity === "error" ? "错误" : it.severity === "warning" ? "警告" : "建议";
+        let actions = "";
+        if (it.fix) {
+          const idx = doctorFixes.length;
+          doctorFixes.push(it.fix);
+          actions += `<button class="primary" data-doctor-fix="${idx}">${esc(it.fix.label || "执行修复")}</button>`;
+        }
+        actions += `<button data-doctor-copy="${esc(it.title || "")}">复制问题</button>`;
+        const snippet = (it.snippet && it.snippet.length)
+          ? `<pre class="doctor-log">${esc(it.snippet.join("\n"))}</pre>` : "";
+        return `<div class="doctor-issue ${esc(it.severity || "info")}">
+          <div class="doctor-issue-head"><span class="doctor-sev">${sev}</span><b>${esc(it.title || "")}</b></div>
+          <p>${esc(it.detail || "")}</p>${snippet}
+          <div class="doctor-issue-actions">${actions}</div>
+        </div>`;
+      }).join("");
+      box.innerHTML = summary + cards;
+    } catch (e) {
+      box.innerHTML = `<div class="empty"><strong>扫描失败</strong>${esc(e.message)}</div>`;
+    }
+  }
+
+  function bindDoctorUI() {
+    const scan = $("#btnDoctorScan");
+    if (!scan) return;
+    scan.addEventListener("click", loadDoctor);
+    $("#btnDoctorExport").addEventListener("click", async () => {
+      if (!doctorLast) { toast("先扫描一次日志"); return; }
+      try {
+        const d = await api("/api/doctor/export", { body: { report: doctorLast.report || "" } });
+        try {
+          if (typeof Android !== "undefined" && Android.copyText) Android.copyText(doctorLast.report || "");
+          else if (navigator.clipboard) await navigator.clipboard.writeText(doctorLast.report || "");
+        } catch (e) { }
+        toast("急救报告已保存：" + (d.path || ""));
+      } catch (e) { toast(e.message, "err"); }
+    });
+    $("#doctorResult").addEventListener("click", async (e) => {
+      const fixBtn = e.target.closest("[data-doctor-fix]");
+      const copyBtn = e.target.closest("[data-doctor-copy]");
+      if (copyBtn) {
+        try {
+          if (navigator.clipboard) await navigator.clipboard.writeText(copyBtn.dataset.doctorCopy || "");
+          toast("问题描述已复制");
+        } catch (err) { toast("复制失败", "err"); }
+        return;
+      }
+      if (!fixBtn) return;
+      const fix = doctorFixes[Number(fixBtn.dataset.doctorFix)];
+      if (!fix) return;
+      if (fix.action === "restore") {
+        if (!confirm("恢复上一份存档快照？当前存档会先自动留一份 safety 快照。")) return;
+      }
+      fixBtn.disabled = true;
+      try {
+        const d = await api("/api/doctor/apply", {
+          body: { action: fix.action, value: fix.value, version: doctorVersion() },
+        });
+        toast(d.message || "已执行修复");
+        loadDoctor();
+      } catch (err) { toast(err.message, "err"); fixBtn.disabled = false; }
+    });
+  }
+
+  bindDoctorUI();
 
   // ---------- 初始化 ----------
   loadStatus();

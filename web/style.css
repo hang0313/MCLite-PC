@@ -2054,3 +2054,63 @@ body[data-theme="sand"] .nav-item.active { background: rgba(180,83,9,.10); }
   .backup-badges { width: 100%; }
   .backup-actions { width: 100%; justify-content: flex-end; }
 }
+
+/* ===== 崩溃急救 ===== */
+.doctor-hero {
+  display: flex; gap: 18px; align-items: center; flex-wrap: wrap;
+  padding: 20px 22px; border-radius: 16px; margin-bottom: 14px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(650px 260px at 100% 0%, rgba(255,112,150,.15), transparent 62%),
+    linear-gradient(135deg, var(--panel-2), var(--panel));
+  box-shadow: var(--shadow);
+}
+.doctor-pulse {
+  width: 54px; height: 54px; border-radius: 18px; display: grid; place-items: center;
+  font-size: 26px; color: var(--red);
+  background: rgba(251,113,133,.12); border: 1px solid rgba(251,113,133,.35);
+}
+.doctor-hero-text { flex: 1 1 420px; }
+.doctor-hero-text h3 { margin: 0 0 6px; font-size: 17px; }
+.doctor-hero-text p { margin: 0; font-size: 12px; line-height: 1.7; color: var(--text-2); }
+.doctor-badges { display: flex; gap: 9px; flex-wrap: wrap; }
+.doctor-badges > div { padding: 9px 12px; border-radius: 11px; background: var(--panel); border: 1px solid var(--line); }
+.doctor-badges b { display: block; font-size: 14px; color: var(--red); }
+.doctor-badges span { display: block; font-size: 9.5px; color: var(--text-3); margin-top: 2px; }
+.doctor-result { display: flex; flex-direction: column; gap: 10px; }
+.doctor-summary {
+  display: flex; gap: 18px; flex-wrap: wrap; align-items: center;
+  padding: 13px 16px; border-radius: 13px; background: var(--panel);
+  border: 1px solid var(--line);
+}
+.doctor-summary b { font-size: 14px; }
+.doctor-summary span { font-size: 11px; color: var(--text-3); }
+.doctor-summary .mono { font-size: 10.5px; }
+.doctor-issue {
+  padding: 15px 17px; border-radius: 14px; background: var(--panel);
+  border: 1px solid var(--line); border-left: 3px solid var(--amber);
+}
+.doctor-issue.error { border-left-color: var(--red); }
+.doctor-issue.warning { border-left-color: var(--amber); }
+.doctor-issue.info { border-left-color: var(--blue); }
+.doctor-issue-head { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.doctor-issue-head b { font-size: 14px; }
+.doctor-sev {
+  font-size: 9px; padding: 2px 6px; border-radius: 5px;
+  background: var(--bg-2); color: var(--text-3); border: 1px solid var(--line);
+}
+.doctor-issue p { margin: 7px 0 0; font-size: 12px; line-height: 1.7; color: var(--text-2); }
+.doctor-issue-actions { margin-top: 10px; display: flex; gap: 7px; flex-wrap: wrap; }
+.doctor-issue-actions button, .doctor-issue-actions a {
+  padding: 7px 12px; border-radius: 8px; font-size: 11.5px; cursor: pointer;
+  border: 1px solid var(--line-strong); background: var(--panel-2); color: var(--text-2);
+  text-decoration: none;
+}
+.doctor-issue-actions button.primary { color: #fff; background: var(--green-dim); border-color: var(--green-dim); }
+.doctor-issue-actions button:hover { color: var(--text); border-color: var(--green); }
+.doctor-log {
+  margin-top: 9px; max-height: 180px; overflow: auto; padding: 10px 12px;
+  border-radius: 9px; background: var(--bg-2); border: 1px solid var(--line);
+  font-family: ui-monospace, Consolas, monospace; font-size: 10.5px;
+  line-height: 1.65; color: var(--text-3); white-space: pre-wrap;
+}

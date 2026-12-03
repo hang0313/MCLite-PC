@@ -61,6 +61,10 @@
         <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8z"/></svg>
         <span>账号</span>
       </button>
+      <button class="nav-item" data-page="doctor">
+        <svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>急救</span>
+      </button>
       <button class="nav-item" data-page="backup">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3.5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <span>时光机</span>
@@ -601,6 +605,36 @@
 
       <h3 class="section-title">已保存账号</h3>
       <div class="account-list" id="accountList"></div>
+    </section>
+
+    <!-- ============ 崩溃急救 ============ -->
+    <section class="page" id="page-doctor">
+      <header class="page-head">
+        <div>
+          <h2>崩溃急救</h2>
+          <p class="sub">先别删存档。读日志，找出原因，能点的修复直接点。</p>
+        </div>
+        <div class="head-actions">
+          <button class="primary-btn" id="btnDoctorScan">扫描日志</button>
+          <button class="ghost-btn" id="btnDoctorExport">导出报告</button>
+        </div>
+      </header>
+
+      <div class="doctor-hero">
+        <div class="doctor-pulse">✚</div>
+        <div class="doctor-hero-text">
+          <h3>不是把日志丢给你，是直接告诉你下一步。</h3>
+          <p>内存不足、Java 版本不对、重复模组、Fabric API 缺失、Mixin 冲突、坏 jar、GLFW 图形错误——能识别的都给出对应修复；存档问题直接接「时光机」。</p>
+        </div>
+        <div class="doctor-badges">
+          <div><b>日志</b><span>latest.log / crash-report</span></div>
+          <div><b>修复</b><span>内存 / 禁用 / 回滚</span></div>
+        </div>
+      </div>
+
+      <div class="doctor-result" id="doctorResult">
+        <div class="empty"><span class="spinner"></span> 正在读取日志…</div>
+      </div>
     </section>
 
     <!-- ============ 世界时光机 ============ -->

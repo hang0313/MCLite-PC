@@ -24,14 +24,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from core import (auth, backup, bedrock, bedrock_game, bedrock_mods, config, convert,  # noqa: E402
+from core import (auth, backup, bedrock, bedrock_game, bedrock_mods, config, convert, doctor,  # noqa: E402
                   crossplay, java, lan, modpack, mods, mojang, selfcheck, tasks,
                   terracotta, wan, yggdrasil)
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("MCLITE_PORT", "8722"))
 WEB = config.WEB
-APP_VERSION = "1.1"
+APP_VERSION = "1.2"
 
 # 内存中的临时下载件（转换结果）
 _DOWNLOADS: dict[str, tuple[bytes, str, float]] = {}
@@ -168,6 +168,71 @@ def api_backup_delete(body: dict) -> dict:
 def api_backup_open(q: dict) -> dict:
     backup.open_dir()
     return {"ok": True}
+
+
+# ---------------- 崩溃急救 ----------------
+
+def api_doctor_scan(q: dict) -> dict:
+    return doctor.scan(str(q.get("version", [""])[0]).strip())
+
+
+def api_doctor_apply(body: dict) -> dict:
+    action = str(body.get("action", "")).strip()
+    version = str(body.get("version", "")).strip()
+    value = body.get("value")
+    if action == "memory":
+        mem = max(1024, min(32768, int(value or 4096)))
+        config.save({"memory": mem})
+        return {"ok": True, "message": f"内存已调到 {mem} MB，下次启动生效",
+                "memory": mem}
+    if action == "restore":
+        snaps = backup.list_snapshots().get("snapshots", [])
+        sid = str(value or (snaps[0]["id"] if snaps else ""))
+        if not sid:
+            raise ApiError("还没有可用的存档快照")
+        return backup.restore(sid)
+    if action in ("open_url", "open_mods", "open_log"):
+        if action == "open_url":
+            webbrowser.open(str(value or ""))
+        elif action == "open_mods":
+            d = config.mods_dir(version or None)
+            d.mkdir(parents=True, exist_ok=True)
+            os.startfile(str(d))  # type: ignore[attr-defined]
+        else:
+            p = str(value or "")
+            if p and Path(p).exists():
+                os.startfile(p)  # type: ignore[attr-defined]
+        return {"ok": True}
+    if action in ("disable", "disable_many"):
+        names = value if isinstance(value, list) else [value]
+        d = config.mods_dir(version or None)
+        changed = []
+        for name in names:
+            name = os.path.basename(str(name or ""))
+            if not name:
+                continue
+            p = d / name
+            if not p.is_file():
+                continue
+            target = d / (name + ".disabled") if not name.endswith(".disabled") else p
+            if target == p:
+                continue
+            try:
+                p.replace(target)
+                changed.append(name)
+            except OSError as e:
+                raise ApiError(f"禁用 {name} 失败：{e}")
+        return {"ok": True, "message": f"已禁用 {len(changed)} 个模组", "changed": changed}
+    raise ApiError(f"未知修复动作：{action}")
+
+
+def api_doctor_export(body: dict) -> dict:
+    report = str(body.get("report", ""))
+    out_dir = config.DATA / "doctor"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    p = out_dir / time.strftime("MCLite-急救报告-%Y%m%d-%H%M%S.md")
+    p.write_text(report or "暂无内容", encoding="utf-8")
+    return {"ok": True, "path": str(p), "report": report}
 
 
 def api_config(body: dict) -> dict:
@@ -1165,6 +1230,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_backup_list(q))
         if path == "/api/backup/open":
             return self._json(api_backup_open(q))
+        if path == "/api/doctor/scan":
+            return self._json(api_doctor_scan(q))
         if path == "/api/versions":
             return self._json(api_versions(q))
         if path == "/api/version/check":
@@ -1276,6 +1343,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_backup_restore(body))
         if path == "/api/backup/delete":
             return self._json(api_backup_delete(body))
+        if path == "/api/doctor/apply":
+            return self._json(api_doctor_apply(body))
+        if path == "/api/doctor/export":
+            return self._json(api_doctor_export(body))
         if path == "/api/accounts/offline":
             return self._json(api_account_offline(body))
         if path == "/api/accounts/login/start":
