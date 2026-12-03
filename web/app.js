@@ -152,6 +152,7 @@
       renderSideAccount();
       renderSettings();
       renderAccounts();
+      maybeShowSupport(s);
     } catch (e) {
       toast("无法连接启动器后端：" + e.message, "err");
     }
@@ -2844,6 +2845,26 @@
   }
 
   bindDoctorUI();
+
+
+  // ---------- 启动次数：支持正版 / 赞助 ----------
+  let supportShown = false;
+  function maybeShowSupport(s) {
+    if (supportShown || !s || !s.supportPopup) return;
+    const modal = $("#supportModal");
+    if (!modal) return;
+    supportShown = true;
+    const count = Number(s.launchCount || s.supportNext || 10);
+    $("#supportCount").textContent = String(count);
+    modal.hidden = false;
+    const seen = async () => {
+      try { await api("/api/support/seen", { body: {} }); } catch (e) { /* 忽略 */ }
+    };
+    $("#supportLater").addEventListener("click", () => { modal.hidden = true; seen(); });
+    $$(".support-choice", modal).forEach((a) => a.addEventListener("click", () => {
+      modal.hidden = true; seen();
+    }));
+  }
 
   // ---------- 初始化 ----------
   loadStatus();

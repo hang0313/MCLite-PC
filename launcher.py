@@ -31,7 +31,7 @@ from core import (auth, backup, bedrock, bedrock_game, bedrock_mods, config, con
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("MCLITE_PORT", "8722"))
 WEB = config.WEB
-APP_VERSION = "1.3"
+APP_VERSION = "1.3.1"
 
 # 内存中的临时下载件（转换结果）
 _DOWNLOADS: dict[str, tuple[bytes, str, float]] = {}
@@ -67,6 +67,14 @@ def api_status(q: dict) -> dict:
     vers = mojang.installed_versions()
     accts = auth.list_accounts()
     gd = config.game_dir()
+    try:
+        launch_count = int(cfg.get("launch_count") or 0)
+    except Exception:
+        launch_count = 0
+    try:
+        support_next = int(cfg.get("support_popup_next") or 10)
+    except Exception:
+        support_next = 10
     return {
         "ok": True,
         "gameDir": str(gd),
@@ -78,6 +86,9 @@ def api_status(q: dict) -> dict:
         "accounts": accts,
         "config": cfg,
         "played": _played_stats(vers),
+        "launchCount": launch_count,
+        "supportPopup": launch_count >= support_next,
+        "supportNext": support_next,
     }
 
 
@@ -168,6 +179,18 @@ def api_backup_delete(body: dict) -> dict:
 def api_backup_open(q: dict) -> dict:
     backup.open_dir()
     return {"ok": True}
+
+
+# ---------------- 支持正版 / 赞助提示 ----------------
+
+def api_support_seen(body: dict) -> dict:
+    cfg = config.load()
+    try:
+        count = int(cfg.get("launch_count") or 0)
+    except Exception:
+        count = 0
+    config.save({"support_popup_next": count + 10})
+    return {"ok": True, "launchCount": count, "supportNext": count + 10}
 
 
 # ---------------- 崩溃急救 ----------------
@@ -672,6 +695,11 @@ def api_launch(body: dict, emit):
         encoding="utf-8", errors="replace", bufsize=1,
     )
     _PROCS.append(proc)
+    try:
+        count = int(config.load().get("launch_count") or 0) + 1
+        config.save({"launch_count": count})
+    except Exception:
+        pass
     emit({"kind": "started", "pid": proc.pid})
 
     q: queue.Queue = queue.Queue()
@@ -1371,6 +1399,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_doctor_export(body))
         if path == "/api/env/import":
             return self._json(api_env_import(body))
+        if path == "/api/support/seen":
+            return self._json(api_support_seen(body))
         if path == "/api/accounts/offline":
             return self._json(api_account_offline(body))
         if path == "/api/accounts/login/start":

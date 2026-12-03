@@ -40,6 +40,9 @@ DEFAULT_CONFIG = {
     "auto_assets": True,
     # 每次启动前自动给存档留一份快照（世界时光机）
     "auto_backup": True,
+    # 启动次数与「支持正版 / 赞助」提示
+    "launch_count": 0,
+    "support_popup_next": 10,
     # 下载源：默认走国内镜像（失败会自动回退官方源，所以默认开更划算）
     "mirror": "bmclapi",
     # 自建镜像站地址（mirror 设为 mclite 时使用）

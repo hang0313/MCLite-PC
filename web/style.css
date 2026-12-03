@@ -2125,3 +2125,47 @@ body[data-theme="sand"] .nav-item.active { background: rgba(180,83,9,.10); }
 .env-text b { display: block; font-size: 12.5px; }
 .env-text span { display: block; margin-top: 3px; font-size: 10.5px; color: var(--text-3); }
 .env-import-label { cursor: pointer; }
+
+/* ===== 启动次数支持提示 ===== */
+.support-dialog {
+  width: min(560px, 92vw); padding: 30px 28px 22px; border-radius: 22px;
+  background:
+    radial-gradient(420px 220px at 50% -10%, rgba(148,108,230,.25), transparent 65%),
+    linear-gradient(150deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 26px 80px rgba(0,0,0,.55);
+  text-align: center;
+  animation: supportIn .3s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes supportIn { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+.support-heart {
+  width: 54px; height: 54px; margin: 0 auto 10px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 25px;
+  background: rgba(232,93,138,.14); border: 1px solid rgba(232,93,138,.38);
+}
+.support-kicker { font-size: 9px; letter-spacing: 2.4px; color: var(--purple); font-weight: 700; }
+.support-dialog h3 { margin: 12px 0 8px; font-size: 21px; line-height: 1.4; }
+.support-dialog > p { margin: 0 auto 18px; max-width: 430px; font-size: 12.5px; line-height: 1.75; color: var(--text-2); }
+.support-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.support-choice {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  padding: 14px 15px; border-radius: 13px; text-decoration: none;
+  border: 1px solid var(--line-strong); background: var(--panel);
+  transition: transform .14s, border-color .14s;
+}
+.support-choice:hover { transform: translateY(-2px); border-color: var(--green); }
+.support-choice b { font-size: 14px; color: var(--text); }
+.support-choice span { font-size: 10.5px; color: var(--text-3); line-height: 1.45; }
+.support-choice.official { border-left: 3px solid var(--green); }
+.support-choice.sponsor { border-left: 3px solid #946ce6; }
+.support-later {
+  margin-top: 16px; padding: 8px 18px; border-radius: 9px;
+  border: 1px solid var(--line); background: transparent; color: var(--text-3);
+  font-size: 12px; cursor: pointer;
+}
+.support-later:hover { color: var(--text); border-color: var(--line-strong); }
+.support-note { margin-top: 12px; font-size: 9.5px; color: var(--text-3); }
+@media (max-width: 560px) {
+  .support-choices { grid-template-columns: 1fr; }
+  .support-dialog { padding: 24px 18px 18px; }
+}
