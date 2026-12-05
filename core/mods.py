@@ -267,22 +267,54 @@ def project_versions(project: str, loader: str = "fabric", mc_version: str = "")
     return out
 
 
+def base_mc_version(version_id: str) -> str:
+    """从 Fabric/Forge 版本 id 或 inheritsFrom 里取真正的 MC 版本。"""
+    vid = (version_id or "").strip()
+    if not vid:
+        return ""
+    try:
+        p = config.versions_dir() / vid / f"{vid}.json"
+        data = json.loads(p.read_text(encoding="utf-8"))
+        inherit = str(data.get("inheritsFrom") or "").strip()
+        if inherit:
+            return inherit
+    except Exception:
+        pass
+    m = re.search(r"(1\.\d+(?:\.\d+)?)", vid)
+    return m.group(1) if m else vid
+
+
 def install_from_modrinth(version_id_mc: str, project: str, loader: str = "fabric") -> dict:
-    # 只过滤加载器，不强制过滤 MC 版本（很多模组兼容多个版本）
-    vers = project_versions(project, loader, "")
+    version_id_mc = (version_id_mc or "").strip()
+    if not version_id_mc:
+        version_id_mc = str(config.load().get("last_version") or "").strip()
+    if not version_id_mc:
+        raise RuntimeError("先选择一个已安装的游戏版本")
+    mc = base_mc_version(version_id_mc)
+    # 严格按目标版本筛选，避免把 1.21.1 的模组塞进 26.2
+    vers = project_versions(project, loader, mc)
     if not vers:
-        # 回退：不带任何过滤
-        vers = project_versions(project, "", "")
+        # 有些模组不上报版本号，这时才退回到只按加载器筛选
+        all_vers = project_versions(project, loader, "")
+        vers = [v for v in all_vers if not v.get("game_versions")][:1]
     if not vers:
-        raise RuntimeError("没有找到适配该加载器的文件")
+        raise RuntimeError(f"没有找到适配 Minecraft {mc} 的 {loader} 模组")
     v = vers[0]
     d = config.mods_dir(version_id_mc)
     d.mkdir(parents=True, exist_ok=True)
     dest = d / v["file"]["filename"]
     net.download(v["file"]["url"], dest, v["file"].get("sha1"),
                  size=int(v["file"].get("size") or 0))
+    # 如果同名文件以前被禁用，重新下载后自动启用
+    disabled = d / (dest.name + ".disabled")
+    if disabled.exists():
+        try:
+            disabled.unlink()
+        except OSError:
+            pass
     return {"file": dest.name, "name": v["name"], "size": v["file"]["size"],
-            "mc_versions": v.get("game_versions", []), "loaders": v.get("loaders", [])}
+            "mc_versions": v.get("game_versions", []), "loaders": v.get("loaders", []),
+            "target": version_id_mc, "enabled": True}
 
 
 # ---------------- 加载器安装 ----------------

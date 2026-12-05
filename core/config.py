@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import sys
 import threading
 from pathlib import Path
@@ -16,6 +17,8 @@ else:
     RES = ROOT
 
 DATA = ROOT / "data"
+# 游戏文件单独放一个同级文件夹，和启动器文件分开
+GAME_ROOT = Path(os.environ.get("MCLITE_GAME_ROOT") or (ROOT.parent / "MCLite游戏文件"))
 WEB = RES / "web"
 CONFIG_FILE = DATA / "config.json"
 
@@ -49,6 +52,8 @@ DEFAULT_CONFIG = {
     "mirror_url": "",
     # 一次性迁移标记（老配置默认是官方源，升级后切到镜像；用户之后改回来不会再被覆盖）
     "mirror_migrated": False,
+    # 1.3.2 起：启动器和游戏文件分文件夹
+    "layout_migrated": False,
 }
 
 _lock = threading.Lock()
@@ -75,7 +80,29 @@ def migrate_once() -> None:
         pass
 
 
+def ensure_layout() -> None:
+    """1.3.2 新布局：旧的 data/game 搬到同级的「MCLite游戏文件」。"""
+    cfg = load()
+    if cfg.get("layout_migrated"):
+        return
+    legacy = DATA / "game"
+    # 用户自己指定了游戏目录就尊重用户
+    if str(cfg.get("game_dir") or "").strip():
+        save({"layout_migrated": True})
+        return
+    if legacy.exists() and not GAME_ROOT.exists():
+        try:
+            GAME_ROOT.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(legacy), str(GAME_ROOT))
+        except Exception:
+            # 搬不动就退回旧目录，别让启动器打不开
+            save({"game_dir": str(legacy), "layout_migrated": True})
+            return
+    save({"layout_migrated": True})
+
+
 def ensure_dirs() -> None:
+    ensure_layout()
     DATA.mkdir(parents=True, exist_ok=True)
     game_dir().mkdir(parents=True, exist_ok=True)
 
@@ -106,7 +133,7 @@ def game_dir() -> Path:
     p = cfg.get("game_dir") or ""
     if p.strip():
         return Path(os.path.expandvars(p)).expanduser()
-    return DATA / "game"
+    return GAME_ROOT
 
 
 def system_minecraft() -> Path:

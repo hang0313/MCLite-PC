@@ -1,4 +1,4 @@
-﻿/* ===== MCLite Launcher 前端逻辑 ===== */
+/* ===== MCLite Launcher 前端逻辑 ===== */
 (() => {
   "use strict";
 
@@ -784,7 +784,17 @@
   });
 
   function currentLoader() { return $("#mrLoader").value || "fabric"; }
-  function installTarget() { return $("#mrTarget").value || state.launchVersion; }
+  function installTarget() {
+    return $("#mrTarget").value || state.modVersion || state.launchVersion
+      || (state.installed[0] && state.installed[0].id) || "";
+  }
+
+  function selectModTarget(target) {
+    if (!target) return;
+    const sel = $("#modVersionSel");
+    if (sel && [...sel.options].some((o) => o.value === target)) sel.value = target;
+    state.modVersion = target;
+  }
   function searchMCVersion() { return $("#mrVersion").value || ""; }
 
   async function initModDownloadFilters() {
@@ -835,7 +845,8 @@
           const r = await api("/api/mods/install", {
             body: { version: target, project: b.dataset.proj, loader: currentLoader() },
           });
-          toast(`已下载 ${r.name || r.file}` + (target ? ` → ${target}` : ""));
+          toast(`已下载 ${r.name || r.file}` + ((r.target || target) ? ` → ${r.target || target}` : ""));
+          selectModTarget(r.target || target);
           loadLocalMods();
           refreshModCount();
         } catch (e) {
@@ -2876,8 +2887,23 @@
 
   // 支持 ?page=multiplayer 这类直达链接（放在初始化最后，此时所有常量都已就绪）
   (function deepLink() {
-    const want = new URLSearchParams(location.search).get("page");
+    const params = new URLSearchParams(location.search);
+    const want = params.get("page");
     if (want) gotoPage(want, false);
+    const tab = params.get("tab");
+    const q = params.get("q");
+    if (tab || q) {
+      setTimeout(() => {
+        if (tab) {
+          const b = document.querySelector(`.tab[data-tab="${CSS.escape(tab)}"]`);
+          if (b) b.click();
+        }
+        if (q && $("#mrQuery")) {
+          $("#mrQuery").value = q;
+          doMrSearch(false);
+        }
+      }, 450);
+    }
   })();
   setInterval(() => {
     // 轻量轮询：保持已安装版本/Java 状态新鲜

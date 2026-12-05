@@ -31,7 +31,7 @@ from core import (auth, backup, bedrock, bedrock_game, bedrock_mods, config, con
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("MCLITE_PORT", "8722"))
 WEB = config.WEB
-APP_VERSION = "1.3.1"
+APP_VERSION = "1.3.2"
 
 # 内存中的临时下载件（转换结果）
 _DOWNLOADS: dict[str, tuple[bytes, str, float]] = {}
@@ -819,8 +819,13 @@ def api_mc_versions(q: dict) -> dict:
 
 
 def api_mods_install(body: dict) -> dict:
+    target = str(body.get("version") or "").strip()
+    if not target:
+        target = str(config.load().get("last_version") or "").strip()
+    if not target:
+        raise ApiError("先选择一个已安装的游戏版本，再安装模组")
     return {"ok": True, **mods.install_from_modrinth(
-        body.get("version", ""), body.get("project", ""), body.get("loader", "fabric"))}
+        target, body.get("project", ""), body.get("loader", "fabric"))}
 
 
 def api_mods_icon(q: dict) -> bytes | None:
