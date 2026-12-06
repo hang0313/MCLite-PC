@@ -1,4 +1,4 @@
-/* ===== MCLite Launcher ===== */
+﻿/* ===== MCLite Launcher ===== */
 :root {
   --bg: #0d1014;
   --bg-2: #11151b;
@@ -2169,3 +2169,5 @@ body[data-theme="sand"] .nav-item.active { background: rgba(180,83,9,.10); }
   .support-choices { grid-template-columns: 1fr; }
   .support-dialog { padding: 24px 18px 18px; }
 }
+
+.mod-update-banner{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 14px;padding:16px 18px;border:1px solid rgba(91,207,122,.35);border-radius:12px;background:linear-gradient(100deg,rgba(16,46,36,.96),rgba(14,24,30,.96));} .mod-update-banner strong{display:block;font-size:15px;color:#eaf7ef;margin-bottom:4px} .mod-update-banner span{display:block;font-size:12px;color:#91a8a0} .mod-update-banner .primary-btn{flex:0 0 auto;padding:8px 15px;font-size:12px}

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 import tomllib
 import urllib.parse
 import zipfile
@@ -257,6 +258,8 @@ def project_versions(project: str, loader: str = "fabric", mc_version: str = "")
                 "loaders": v.get("loaders", []),
                 "date": v.get("date_published"),
                 "downloads": v.get("downloads", 0),
+                "dependencies": v.get("dependencies", []),
+                "project_id": v.get("project_id", ""),
                 "file": {
                     "url": f.get("url"),
                     "filename": f.get("filename"),
@@ -284,6 +287,83 @@ def base_mc_version(version_id: str) -> str:
     return m.group(1) if m else vid
 
 
+# ---------------- 安装索引 / 依赖 / 更新 ----------------
+
+INDEX_FILE = ".mclite-mods.json"
+
+
+def _index_path(version_id: str) -> Path:
+    return config.mods_dir(version_id) / INDEX_FILE
+
+
+def load_index(version_id: str) -> dict:
+    try:
+        return json.loads(_index_path(version_id).read_text(encoding="utf-8"))
+    except Exception:
+        return {"projects": {}}
+
+
+def save_index(version_id: str, data: dict) -> None:
+    d = config.mods_dir(version_id)
+    d.mkdir(parents=True, exist_ok=True)
+    try:
+        _index_path(version_id).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def pick_version(project: str, loader: str, mc: str) -> dict:
+    vers = project_versions(project, loader, mc)
+    if not vers:
+        all_vers = project_versions(project, loader, "")
+        vers = [v for v in all_vers if not v.get("game_versions")][:1]
+    if not vers:
+        raise RuntimeError(f"没有找到适配 Minecraft {mc} 的 {loader} 模组")
+    return vers[0]
+
+
+def _download_one(version_id_mc: str, project: str, loader: str, mc: str,
+                  index: dict, force: bool = False) -> dict:
+    d = config.mods_dir(version_id_mc)
+    proj = index.setdefault("projects", {})
+    old = proj.get(project)
+    if old and not force:
+        f = d / old.get("file", "")
+        if f.exists():
+            return {"file": old.get("file"), "name": old.get("name", project),
+                    "size": f.stat().st_size, "skipped": True, "dependencies": [],
+                    "target": version_id_mc, "enabled": not (d / (f.name + ".disabled")).exists()}
+    v = pick_version(project, loader, mc)
+    dest = d / v["file"]["filename"]
+    net.download(v["file"]["url"], dest, v["file"].get("sha1"),
+                 size=int(v["file"].get("size") or 0))
+    disabled = d / (dest.name + ".disabled")
+    if disabled.exists():
+        try:
+            disabled.unlink()
+        except OSError:
+            pass
+    if old and old.get("file") and old["file"] != dest.name:
+        try:
+            (d / old["file"]).unlink()
+        except OSError:
+            pass
+        try:
+            (d / (old["file"] + ".disabled")).unlink()
+        except OSError:
+            pass
+    proj[project] = {
+        "name": v["name"], "file": dest.name, "version_id": v.get("version_id", ""),
+        "version_number": v.get("number", ""), "loader": loader, "mc": mc,
+        "project": project, "installed_at": time.time(),
+    }
+    save_index(version_id_mc, index)
+    return {"file": dest.name, "name": v["name"], "size": v["file"]["size"],
+            "mc_versions": v.get("game_versions", []), "loaders": v.get("loaders", []),
+            "target": version_id_mc, "enabled": True, "dependencies": [],
+            "version_id": v.get("version_id", "")}
+
+
 def install_from_modrinth(version_id_mc: str, project: str, loader: str = "fabric") -> dict:
     version_id_mc = (version_id_mc or "").strip()
     if not version_id_mc:
@@ -291,30 +371,122 @@ def install_from_modrinth(version_id_mc: str, project: str, loader: str = "fabri
     if not version_id_mc:
         raise RuntimeError("先选择一个已安装的游戏版本")
     mc = base_mc_version(version_id_mc)
-    # 严格按目标版本筛选，避免把 1.21.1 的模组塞进 26.2
-    vers = project_versions(project, loader, mc)
-    if not vers:
-        # 有些模组不上报版本号，这时才退回到只按加载器筛选
-        all_vers = project_versions(project, loader, "")
-        vers = [v for v in all_vers if not v.get("game_versions")][:1]
-    if not vers:
-        raise RuntimeError(f"没有找到适配 Minecraft {mc} 的 {loader} 模组")
-    v = vers[0]
-    d = config.mods_dir(version_id_mc)
-    d.mkdir(parents=True, exist_ok=True)
-    dest = d / v["file"]["filename"]
-    net.download(v["file"]["url"], dest, v["file"].get("sha1"),
-                 size=int(v["file"].get("size") or 0))
-    # 如果同名文件以前被禁用，重新下载后自动启用
-    disabled = d / (dest.name + ".disabled")
-    if disabled.exists():
+    index = load_index(version_id_mc)
+    seen: set[str] = set()
+    installed: list[dict] = []
+    failed: list[str] = []
+
+    def one(proj: str, depth: int) -> dict | None:
+        proj = (proj or "").strip()
+        if not proj or proj in seen or depth > 5 or len(installed) >= 25:
+            return None
+        seen.add(proj)
         try:
-            disabled.unlink()
-        except OSError:
-            pass
-    return {"file": dest.name, "name": v["name"], "size": v["file"]["size"],
-            "mc_versions": v.get("game_versions", []), "loaders": v.get("loaders", []),
-            "target": version_id_mc, "enabled": True}
+            rec = _download_one(version_id_mc, proj, loader, mc, index, force=(depth == 0))
+        except Exception as e:
+            failed.append(f"{proj}: {e}")
+            return None
+        installed.append(rec)
+        v = pick_version(proj, loader, mc) if depth == 0 else None
+        deps = v.get("dependencies", []) if v else []
+        # 依赖信息用刚下载的版本再查一次太贵，这里直接从索引里补
+        if not deps:
+            try:
+                deps = pick_version(proj, loader, mc).get("dependencies", [])
+            except Exception:
+                deps = []
+        for dep in deps:
+            if str(dep.get("dependency_type") or "") != "required":
+                continue
+            one(str(dep.get("project_id") or ""), depth + 1)
+        return rec
+
+    primary = one(project, 0)
+    if not primary:
+        raise RuntimeError("安装失败：" + ("；".join(failed[:3]) or "未知错误"))
+    primary["dependencies"] = [r for r in installed[1:] if r.get("file")]
+    primary["installed_count"] = len(installed)
+    primary["failed_dependencies"] = failed
+    return primary
+
+
+def check_updates(version_id: str) -> dict:
+    index = load_index(version_id)
+    d = config.mods_dir(version_id)
+    updates = []
+    for proj, rec in (index.get("projects") or {}).items():
+        f = d / str(rec.get("file") or "")
+        if not f.exists():
+            continue
+        try:
+            latest = pick_version(proj, str(rec.get("loader") or "fabric"), str(rec.get("mc") or ""))
+        except Exception:
+            continue
+        if latest.get("version_id") and latest.get("version_id") != rec.get("version_id"):
+            updates.append({
+                "project": proj, "name": rec.get("name") or latest.get("name"),
+                "current": rec.get("version_number") or rec.get("version_id"),
+                "latest": latest.get("number") or latest.get("name"),
+                "current_file": rec.get("file"),
+                "new_file": latest["file"]["filename"],
+            })
+    return {"updates": updates, "total": len(updates), "tracked": len(index.get("projects") or {})}
+
+
+def update_all(version_id: str) -> dict:
+    index = load_index(version_id)
+    updated = 0
+    errors = []
+    d = config.mods_dir(version_id)
+    for proj, rec in list((index.get("projects") or {}).items()):
+        try:
+            latest = pick_version(proj, str(rec.get("loader") or "fabric"), str(rec.get("mc") or ""))
+            if not latest.get("version_id") or latest.get("version_id") == rec.get("version_id"):
+                continue
+            old_file = str(rec.get("file") or "")
+            dest = d / latest["file"]["filename"]
+            net.download(latest["file"]["url"], dest, latest["file"].get("sha1"),
+                         size=int(latest["file"].get("size") or 0))
+            if old_file and old_file != dest.name:
+                try:
+                    (d / old_file).unlink()
+                except OSError:
+                    pass
+                try:
+                    (d / (old_file + ".disabled")).unlink()
+                except OSError:
+                    pass
+            rec.update({"name": latest.get("name"), "file": dest.name,
+                        "version_id": latest.get("version_id", ""),
+                        "version_number": latest.get("number", "")})
+            index["projects"][proj] = rec
+            updated += 1
+        except Exception as e:
+            errors.append(f"{rec.get('name') or proj}: {e}")
+    save_index(version_id, index)
+    return {"updated": updated, "errors": errors}
+
+
+def health(version_id: str) -> dict:
+    mods = scan(version_id)
+    ids: dict[str, list[str]] = {}
+    broken = []
+    disabled = 0
+    for m in mods:
+        if not m.get("enabled"):
+            disabled += 1
+        if m.get("loader") == "unknown" or not m.get("id"):
+            broken.append(m.get("file"))
+            continue
+        ids.setdefault(str(m.get("id")), []).append(m.get("file"))
+    duplicates = [{"id": k, "files": v} for k, v in ids.items() if len(v) > 1]
+    issues = []
+    if duplicates:
+        issues.append(f"{len(duplicates)} 个模组重复")
+    if broken:
+        issues.append(f"{len(broken)} 个 jar 无法识别")
+    return {"ok": not issues, "issues": issues, "duplicates": duplicates,
+            "broken": broken, "disabled": disabled, "total": len(mods)}
 
 
 # ---------------- 加载器安装 ----------------

@@ -783,6 +783,58 @@
     } catch (e) { toast(e.message, "err"); }
   });
 
+  function modBanner(title, detail, actionText, action) {
+    const old = $("#modUpdateBanner");
+    if (old) old.remove();
+    const box = document.createElement("div");
+    box.id = "modUpdateBanner";
+    box.className = "mod-update-banner";
+    box.innerHTML = `<div><strong>${esc(title)}</strong><span>${esc(detail || "")}</span></div>`;
+    if (actionText && action) {
+      const b = document.createElement("button");
+      b.className = "primary-btn";
+      b.textContent = actionText;
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        b.textContent = "处理中…";
+        try { await action(); } finally { b.disabled = false; }
+      });
+      box.appendChild(b);
+    }
+    $("#modList").prepend(box);
+  }
+
+  $("#btnModUpdates").addEventListener("click", async () => {
+    const vid = $("#modVersionSel").value || state.modVersion;
+    if (!vid) return toast("先选择一个游戏版本");
+    try {
+      toast("正在检查模组更新…");
+      const d = await api(`/api/mods/updates?version=${encodeURIComponent(vid)}`);
+      if (!d.total) {
+        toast(d.tracked ? "已是最新版本" : "这些模组还不是从启动器安装的，暂时无法追踪更新");
+        return;
+      }
+      const names = (d.updates || []).slice(0, 3).map((u) => `${u.name} → ${u.latest}`).join("；");
+      modBanner(`${d.total} 个模组可更新`, names, "全部更新", async () => {
+        const r = await api("/api/mods/update-all", { body: { version: vid } });
+        toast(`已更新 ${r.updated} 个模组` + (r.errors?.length ? `，${r.errors.length} 个失败` : ""));
+        $("#modUpdateBanner")?.remove();
+        loadLocalMods();
+      });
+    } catch (e) { toast(e.message, "err"); }
+  });
+
+  $("#btnModHealth").addEventListener("click", async () => {
+    const vid = $("#modVersionSel").value || state.modVersion;
+    if (!vid) return toast("先选择一个游戏版本");
+    try {
+      const d = await api(`/api/mods/health?version=${encodeURIComponent(vid)}`);
+      if (d.ok) return toast(`体检通过：${d.total} 个模组，没有发现重复或坏 jar`);
+      const detail = (d.issues || []).join("；") + (d.disabled ? `；${d.disabled} 个已禁用` : "");
+      modBanner("模组体检发现问题", detail, "", null);
+    } catch (e) { toast(e.message, "err"); }
+  });
+
   function currentLoader() { return $("#mrLoader").value || "fabric"; }
   function installTarget() {
     return $("#mrTarget").value || state.modVersion || state.launchVersion
@@ -845,7 +897,9 @@
           const r = await api("/api/mods/install", {
             body: { version: target, project: b.dataset.proj, loader: currentLoader() },
           });
-          toast(`已下载 ${r.name || r.file}` + ((r.target || target) ? ` → ${r.target || target}` : ""));
+          const depCount = (r.dependencies || []).length;
+          toast(`已安装 ${r.name || r.file}` + (depCount ? `，自动补齐 ${depCount} 个依赖` : "")
+            + ((r.target || target) ? ` → ${r.target || target}` : ""));
           selectModTarget(r.target || target);
           loadLocalMods();
           refreshModCount();

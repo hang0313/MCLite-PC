@@ -31,7 +31,7 @@ from core import (auth, backup, bedrock, bedrock_game, bedrock_mods, config, con
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("MCLITE_PORT", "8722"))
 WEB = config.WEB
-APP_VERSION = "1.3.2"
+APP_VERSION = "1.3.3"
 
 # 内存中的临时下载件（转换结果）
 _DOWNLOADS: dict[str, tuple[bytes, str, float]] = {}
@@ -746,6 +746,20 @@ def api_mods_list(q: dict) -> dict:
     return {"ok": True, "mods": items, "dir": str(config.mods_dir(vid or None))}
 
 
+def api_mods_updates(q: dict) -> dict:
+    vid = q.get("version", [""])[0]
+    return {"ok": True, **mods.check_updates(vid)}
+
+
+def api_mods_update_all(body: dict) -> dict:
+    return {"ok": True, **mods.update_all(body.get("version", ""))}
+
+
+def api_mods_health(q: dict) -> dict:
+    vid = q.get("version", [""])[0]
+    return {"ok": True, **mods.health(vid)}
+
+
 def api_mods_toggle(body: dict) -> dict:
     return {"ok": True, **mods.toggle(body.get("version", ""), body.get("file", ""))}
 
@@ -1323,6 +1337,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_crossplay_share(q))
         if path == "/api/mods":
             return self._json(api_mods_list(q))
+        if path == "/api/mods/updates":
+            return self._json(api_mods_updates(q))
+        if path == "/api/mods/health":
+            return self._json(api_mods_health(q))
         if path == "/api/mods/search":
             return self._json(api_mods_search(q))
         if path == "/api/modpack/search":
@@ -1448,6 +1466,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_mods_delete(body))
         if path == "/api/mods/install":
             return self._json(api_mods_install(body))
+        if path == "/api/mods/update-all":
+            return self._json(api_mods_update_all(body))
         if path == "/api/bedrock/download":
             return self._json(api_bedrock_download(body))
         if path == "/api/bedrock/save-converted":
