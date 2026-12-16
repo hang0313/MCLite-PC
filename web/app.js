@@ -2789,13 +2789,21 @@
           mods: $$("#pkMods [data-packmod]").filter((x) => x.checked).map((x) => x.dataset.file),
           include_config: !!$("#pkConfig")?.checked,
           include_options: !!$("#pkOptions")?.checked,
+          format: $("#pkFormat")?.value || "zip",
+          include_resourcepacks: !!$("#pkResourcepacks")?.checked,
+          include_shaderpacks: !!$("#pkShaderpacks")?.checked,
+          include_saves: !!$("#pkSaves")?.checked,
+          include_game: !!$("#pkGame")?.checked,
         },
       });
       const p = d.pack;
       const box = $("#packBuildResult");
       box.hidden = false;
+      const detail = p.format === "zip"
+        ? `包含 ${p.files} 个文件`
+        : `${p.files} 个可下载文件 / ${p.overrides} 个覆盖文件`;
       box.innerHTML = `<strong>已生成：${esc(p.name)}</strong>
-        <small>${esc(p.file)} · ${fmtBytes(p.size)} · ${p.files} 个可下载文件 / ${p.overrides} 个覆盖文件</small>
+        <small>${esc(p.file)} · ${fmtBytes(p.size)} · ${esc(p.format)} · ${detail}</small>
         <button class="ghost-btn" id="btnPackOpenOut">打开导出目录</button>
         <button class="ghost-btn" id="btnPackCopyPath">复制路径</button>`;
       $("#btnPackOpenOut")?.addEventListener("click", async () => {

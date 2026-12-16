@@ -1,4 +1,4 @@
-﻿"""MCLite 启动器 —— 主程序（零第三方依赖）。
+"""MCLite 启动器 —— 主程序（零第三方依赖）。
 
 启动: python launcher.py
 """
@@ -817,7 +817,12 @@ def api_modpack_custom_build(body: dict) -> dict:
         body.get("version", ""), body.get("name", "自定义整合包"),
         body.get("pack_version", "1.0.0"), body.get("author", ""),
         body.get("description", ""), body.get("mods") or [],
-        bool(body.get("include_config", True)), bool(body.get("include_options", True)))
+        bool(body.get("include_config", True)), bool(body.get("include_options", True)),
+        str(body.get("format", "zip")),
+        bool(body.get("include_resourcepacks", True)),
+        bool(body.get("include_shaderpacks", True)),
+        bool(body.get("include_saves", False)),
+        bool(body.get("include_game", True)))
     return {"ok": True, "pack": meta}
 
 
@@ -829,7 +834,7 @@ def api_modpack_import(raw: bytes, filename: str) -> dict:
     tmp = tmpdir / f".import-{uuidlib.uuid4().hex}.mrpack"
     try:
         tmp.write_bytes(raw)
-        meta = modpack.import_mrpack(tmp, Path(filename).stem)
+        meta = modpack.import_pack(tmp, Path(filename).stem)
     finally:
         try:
             tmp.unlink()

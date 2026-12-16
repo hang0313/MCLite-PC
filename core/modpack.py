@@ -329,11 +329,23 @@ def _remote_version_file(version_id: str) -> dict | None:
     }
 
 
+def _read_tree(root: Path, prefix: str) -> dict[str, bytes]:
+    out: dict[str, bytes] = {}
+    if not root.is_dir():
+        return out
+    for f in root.rglob("*"):
+        if f.is_file():
+            out[prefix + f.relative_to(root).as_posix()] = f.read_bytes()
+    return out
+
+
 def build_custom(version_id: str, name: str, pack_version: str = "1.0.0",
                  author: str = "", description: str = "",
                  files: list[str] | None = None, include_config: bool = True,
-                 include_options: bool = True) -> dict:
-    """从已安装版本里挑模组，导出标准 .mrpack。"""
+                 include_options: bool = True, fmt: str = "zip",
+                 include_resourcepacks: bool = True, include_shaderpacks: bool = True,
+                 include_saves: bool = False, include_game: bool = True) -> dict:
+    """从已安装版本里挑内容导出：zip 是自包含的 PCL 风格包，mrpack 是 Modrinth 清单。"""
     from . import mods
 
     version_id = (version_id or "").strip()
@@ -347,14 +359,7 @@ def build_custom(version_id: str, name: str, pack_version: str = "1.0.0",
     if not selected:
         raise RuntimeError("至少选一个模组")
 
-    index = mods.load_index(version_id)
-    tracked: dict[str, dict] = {}
-    for rec in (index.get("projects") or {}).values():
-        if rec.get("file"):
-            tracked[str(rec["file"])] = rec
-
-    entries: list[dict] = []
-    overrides: dict[str, bytes] = {}
+    mods_bytes: dict[str, bytes] = {}
     for fname in selected:
         src = moddir / fname
         try:
@@ -366,71 +371,206 @@ def build_custom(version_id: str, name: str, pack_version: str = "1.0.0",
         base_name = Path(fname).name
         if base_name.lower().endswith(".disabled"):
             base_name = base_name[:-9]
-        rel = "mods/" + base_name
-        rec = tracked.get(base_name)
-        remote = None
-        if rec and rec.get("version_id"):
-            try:
-                remote = _remote_version_file(str(rec["version_id"]))
-            except Exception:
-                remote = None
-            if remote and remote.get("sha1") and remote["sha1"].lower() != _sha1(src).lower():
-                remote = None
-        if remote and remote.get("url"):
-            entries.append({
-                "path": rel,
-                "hashes": {"sha1": remote["sha1"]},
-                "env": {"client": "required", "server": "required"},
-                "downloads": [remote["url"]],
-                "fileSize": remote["size"] or src.stat().st_size,
-            })
-        else:
-            overrides[rel] = src.read_bytes()
+        mods_bytes[base_name] = src.read_bytes()
 
+    extra: dict[str, bytes] = {}
     if include_config:
-        cfg = vdir / "config"
-        if cfg.is_dir():
-            for f in cfg.rglob("*"):
-                if f.is_file():
-                    rel = "config/" + f.relative_to(cfg).as_posix()
-                    overrides[rel] = f.read_bytes()
+        extra.update(_read_tree(vdir / "config", "config/"))
+    if include_resourcepacks:
+        extra.update(_read_tree(vdir / "resourcepacks", "resourcepacks/"))
+    if include_shaderpacks:
+        extra.update(_read_tree(vdir / "shaderpacks", "shaderpacks/"))
+    if include_saves:
+        extra.update(_read_tree(vdir / "saves", "saves/"))
     if include_options:
         for name0 in ("options.txt", "servers.dat"):
             f = vdir / name0
             if f.is_file():
-                overrides[name0] = f.read_bytes()
+                extra[name0] = f.read_bytes()
+    if include_game:
+        vj = vdir / f"{version_id}.json"
+        if vj.is_file():
+            extra[f"versions/{version_id}/{version_id}.json"] = vj.read_bytes()
 
     outdir = custom_dir()
     outdir.mkdir(parents=True, exist_ok=True)
-    slug = _slug_of(name)
-    if not slug:
-        slug = "custom-pack"
-    path = outdir / f"{slug}.mrpack"
-    tmp = path.with_suffix(".mrpack.tmp")
-    idx = {
-        "formatVersion": 1,
-        "game": "minecraft",
-        "versionId": (pack_version or "1.0.0").strip(),
-        "name": (name or "自定义整合包").strip(),
-        "summary": (description or "").strip(),
-        "files": entries,
-        "dependencies": _dependencies(version_id),
+    slug = _slug_of(name) or "custom-pack"
+    deps = _dependencies(version_id)
+    pack_name = (name or "自定义整合包").strip()
+    pack_ver = (pack_version or "1.0.0").strip()
+    meta = {
+        "format": "mclite-pack/1",
+        "name": pack_name, "version": pack_ver, "author": (author or "").strip(),
+        "description": (description or "").strip(), "baseVersion": version_id,
+        "mc": deps.get("minecraft", ""), "loader": _loader_name(deps),
+        "loaderVersion": _loader_ver(deps),
     }
+
+    if (fmt or "zip").lower() == "mrpack":
+        entries: list[dict] = []
+        overrides: dict[str, bytes] = {}
+        index = mods.load_index(version_id)
+        tracked: dict[str, dict] = {}
+        for rec in (index.get("projects") or {}).values():
+            if rec.get("file"):
+                tracked[str(rec["file"])] = rec
+        for base_name, data in mods_bytes.items():
+            rel = "mods/" + base_name
+            rec = tracked.get(base_name)
+            remote = None
+            if rec and rec.get("version_id"):
+                try:
+                    remote = _remote_version_file(str(rec["version_id"]))
+                except Exception:
+                    remote = None
+                if remote and remote.get("sha1") and remote["sha1"].lower() != hashlib.sha1(data).hexdigest():
+                    remote = None
+            if remote and remote.get("url"):
+                entries.append({
+                    "path": rel, "hashes": {"sha1": remote["sha1"]},
+                    "env": {"client": "required", "server": "required"},
+                    "downloads": [remote["url"]],
+                    "fileSize": remote["size"] or len(data),
+                })
+            else:
+                overrides[rel] = data
+        for rel, data in extra.items():
+            overrides[rel] = data
+        path = outdir / f"{slug}.mrpack"
+        tmp = path.with_suffix(".mrpack.tmp")
+        idx = {
+            "formatVersion": 1, "game": "minecraft", "versionId": pack_ver,
+            "name": pack_name, "summary": meta["description"],
+            "files": entries, "dependencies": deps,
+        }
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+            z.writestr("modrinth.index.json", json.dumps(idx, ensure_ascii=False, indent=2))
+            for rel, data in overrides.items():
+                z.writestr("overrides/" + rel, data)
+        tmp.replace(path)
+        try:
+            (outdir / f"{slug}.txt").write_text(
+                f"{pack_name}\n版本 {pack_ver}\n作者 {author or '-'}\n\n{meta['description']}\n",
+                encoding="utf-8")
+        except OSError:
+            pass
+        return {"path": str(path), "file": path.name, "slug": slug, "name": pack_name,
+                "version": pack_ver, "format": "mrpack", "files": len(entries),
+                "overrides": len(overrides), "size": path.stat().st_size,
+                "dependencies": deps}
+
+    # PCL 风格的自包含 zip：.minecraft 目录结构
+    zip_files: dict[str, bytes] = {}
+    for base_name, data in mods_bytes.items():
+        zip_files[".minecraft/mods/" + base_name] = data
+    for rel, data in extra.items():
+        zip_files[".minecraft/" + rel] = data
+    zip_files["MCLite/pack.json"] = json.dumps(meta, ensure_ascii=False, indent=2).encode("utf-8")
+    readme = (
+        f"{pack_name} {pack_ver}\n"
+        f"作者：{author or '-'}\n"
+        f"Minecraft：{deps.get('minecraft', '?')}"
+        + (f" / {_loader_name(deps)} {_loader_ver(deps)}".rstrip() if _loader_name(deps) else "")
+        + f"\n\n{meta['description']}\n\n"
+        "由 MCLite 导出。压缩包内是 .minecraft 目录结构：\n"
+        "  .minecraft/mods、config、resourcepacks、shaderpacks、options.txt 等\n"
+        "首次导入请先安装对应的 Minecraft 版本和加载器。\n"
+    )
+    zip_files["README.txt"] = readme.encode("utf-8")
+    path = outdir / f"{slug}.zip"
+    tmp = path.with_suffix(".zip.tmp")
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("modrinth.index.json", json.dumps(idx, ensure_ascii=False, indent=2))
-        for rel, data in overrides.items():
-            z.writestr("overrides/" + rel, data)
+        for rel, data in zip_files.items():
+            z.writestr(rel, data)
     tmp.replace(path)
+    return {"path": str(path), "file": path.name, "slug": slug, "name": pack_name,
+            "version": pack_ver, "format": "zip", "files": len(zip_files),
+            "overrides": 0, "size": path.stat().st_size, "dependencies": deps}
+
+
+def import_pack(path: Path, name_hint: str = "") -> dict:
+    """导入 .mrpack 或 PCL 风格 .zip（.minecraft 目录结构）。"""
+    path = Path(path)
     try:
-        (outdir / f"{slug}.txt").write_text(
-            f"{idx['name']}\n版本 {idx['versionId']}\n作者 {author or '-'}\n\n{idx['summary']}\n",
-            encoding="utf-8")
-    except OSError:
-        pass
-    return {"path": str(path), "file": path.name, "slug": slug, "name": idx["name"],
-            "version": idx["versionId"], "files": len(entries),
-            "overrides": len(overrides), "size": path.stat().st_size,
-            "dependencies": idx["dependencies"]}
+        with zipfile.ZipFile(path) as z:
+            names = z.namelist()
+    except zipfile.BadZipFile:
+        raise RuntimeError("文件不是 zip / mrpack")
+    if "modrinth.index.json" in names:
+        return import_mrpack(path, name_hint)
+
+    has_mc = any(n.startswith(".minecraft/") for n in names)
+    has_root_mods = any(n.startswith("mods/") for n in names)
+    if not has_mc and not has_root_mods:
+        raise RuntimeError("压缩包里没有 .minecraft 或 mods 目录")
+
+    meta_in: dict = {}
+    try:
+        with zipfile.ZipFile(path) as z:
+            if "MCLite/pack.json" in names:
+                meta_in = json.loads(z.read("MCLite/pack.json").decode("utf-8"))
+    except Exception:
+        meta_in = {}
+
+    name = str(meta_in.get("name") or "").strip() or name_hint or path.stem or "自定义整合包"
+    slug = _unique_slug(name)
+    d = pack_dir(slug)
+    d.mkdir(parents=True, exist_ok=True)
+
+    with zipfile.ZipFile(path) as z:
+        for info in z.infolist():
+            if info.is_dir():
+                continue
+            rel = info.filename
+            if rel.startswith(".minecraft/"):
+                rel = rel[len(".minecraft/"):]
+            elif rel.startswith("MCLite/"):
+                continue
+            elif rel == "README.txt" or rel.startswith("PCL/"):
+                continue
+            elif not has_mc and rel.startswith("mods/"):
+                pass
+            elif has_mc:
+                continue
+            if not rel:
+                continue
+            out = (d / rel).resolve()
+            if not _inside(d, out):
+                continue
+            out.parent.mkdir(parents=True, exist_ok=True)
+            with z.open(info) as src, open(out, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+
+    deps = {"minecraft": meta_in.get("mc", "")}
+    if meta_in.get("loader") == "fabric" and meta_in.get("loaderVersion"):
+        deps["fabric-loader"] = meta_in["loaderVersion"]
+    if not meta_in.get("mc"):
+        for f in (d / "versions").glob("*/*.json"):
+            try:
+                vj = json.loads(f.read_text("utf-8"))
+                mc = vj.get("inheritsFrom") or vj.get("id") or ""
+                if mc:
+                    deps["minecraft"] = mc
+                    break
+            except Exception:
+                pass
+    meta = {
+        "slug": slug,
+        "name": name,
+        "versionId": str(meta_in.get("version") or ""),
+        "versionName": str(meta_in.get("version") or ""),
+        "mc": deps.get("minecraft", ""),
+        "loader": meta_in.get("loader") or _loader_name(deps),
+        "loaderVersion": meta_in.get("loaderVersion") or _loader_ver(deps),
+        "author": meta_in.get("author", ""),
+        "description": meta_in.get("description", ""),
+        "installedAt": time.time(),
+        "custom": True,
+    }
+    (d / "mclite-pack.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), "utf-8")
+    meta["dir"] = str(d)
+    meta["size"] = _dir_size(d)
+    return meta
 
 
 def import_mrpack(path: Path, name_hint: str = "") -> dict:

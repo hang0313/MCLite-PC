@@ -19,7 +19,7 @@
 - **补齐启动** —— 版本装了一半不用整版重装，一键「补齐并启动」，补完自动校验再进游戏。
 - **整合包** —— 从 Modrinth 搜索、一键安装，`modrinth.index.json` 按清单并发下载（32 线程）每个模组并 SHA1 校验，路径穿越防漏洞。
 - **转换器归档** —— Java⇄基岩转换结果自动保存到 `data/converted/<模组名>/`，一个模组一个文件夹，界面可直接打开文件夹。
-- **自定义整合包** —— 从已安装版本挑模组、config、options.txt，生成标准 `.mrpack`；可导入 `.mrpack` / `.zip`，也可以发给 PCL2 / HMCL / Modrinth App。
+- **自定义整合包** —— 从已安装版本挑 mods、config、resourcepacks、shaderpacks、saves、options.txt，生成 PCL 风格 ZIP（.minecraft 目录结构），也可以生成标准 `.mrpack`；支持导入 ZIP / mrpack。
 - **模组管理** —— 扫描、启用/禁用、删除本地模组；站内搜索下载（Modrinth）。下载完成后自动放进当前选中版本的 `mods`，自动切到该版本并刷新本地列表；按目标游戏版本筛选，避免装错版本。
 - **依赖自动补齐** —— 安装模组时自动读取 Modrinth 的 required 依赖，缺 Fabric API / Placeholder API 等前置时一起装上，已装过的依赖自动跳过。
 - **模组一键更新** —— 记录从启动器安装的模组版本，检查 Modrinth 最新兼容版本，有更新可「全部更新」自动替换旧 jar。

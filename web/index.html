@@ -393,6 +393,11 @@
             <h3>从当前版本打包</h3>
             <label class="field-label">基础版本</label>
             <select id="pkBase" class="pcl-input"></select>
+            <label class="field-label">导出格式</label>
+            <select id="pkFormat" class="pcl-input">
+              <option value="zip" selected>PCL 风格 ZIP（自包含，带 .minecraft 目录）</option>
+              <option value="mrpack">Modrinth .mrpack（按清单下载，包更小）</option>
+            </select>
             <div class="custom-two">
               <div>
                 <label class="field-label">整合包名称</label>
@@ -414,15 +419,19 @@
               </div>
             </div>
             <label class="custom-check"><input type="checkbox" id="pkConfig" checked> 带上 config 配置</label>
+            <label class="custom-check"><input type="checkbox" id="pkResourcepacks" checked> 带上 resourcepacks 资源包</label>
+            <label class="custom-check"><input type="checkbox" id="pkShaderpacks" checked> 带上 shaderpacks 光影</label>
+            <label class="custom-check"><input type="checkbox" id="pkSaves"> 带上 saves 存档</label>
             <label class="custom-check"><input type="checkbox" id="pkOptions" checked> 带上 options.txt / servers.dat</label>
+            <label class="custom-check"><input type="checkbox" id="pkGame" checked> 带上游戏版本信息（.json）</label>
             <div class="custom-pack-actions">
-              <button class="primary-btn" id="btnPackBuild">生成 .mrpack</button>
+              <button class="primary-btn" id="btnPackBuild">生成整合包</button>
               <button class="ghost-btn" id="btnPackImport">导入整合包</button>
-              <input type="file" id="pkImportFile" accept=".mrpack,.zip" hidden>
+              <input type="file" id="pkImportFile" accept=".zip,.mrpack" hidden>
             </div>
             <div class="dl-tip">
-              生成的 .mrpack 可以发给 PCL2 / HMCL / Modrinth App，也能再导入 MCLite。
-              没有 Modrinth 记录的模组会打进 overrides，自包含；分享前注意模组授权。
+              ZIP 是 PCL 风格的自包含包，解压后就是 .minecraft 目录，可以发给朋友，也可以从「导入整合包」导入 MCLite。
+              mrpack 只写 Modrinth 下载清单，包更小，可以发给 PCL2 / HMCL / Modrinth App。
             </div>
           </div>
           <div class="custom-pack-card">
