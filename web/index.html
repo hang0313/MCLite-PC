@@ -367,6 +367,7 @@
       <div class="pack-tabs">
         <button class="pack-tab active" data-ptab="browse">找整合包</button>
         <button class="pack-tab" data-ptab="installed">已安装</button>
+        <button class="pack-tab" data-ptab="custom">定制整合包</button>
       </div>
 
       <div class="pack-panel active" id="ptab-browse">
@@ -384,6 +385,57 @@
 
       <div class="pack-panel" id="ptab-installed">
         <div class="mr-list" id="packInstalledList"></div>
+      </div>
+
+      <div class="pack-panel" id="ptab-custom">
+        <div class="custom-pack-grid">
+          <div class="custom-pack-card">
+            <h3>从当前版本打包</h3>
+            <label class="field-label">基础版本</label>
+            <select id="pkBase" class="pcl-input"></select>
+            <div class="custom-two">
+              <div>
+                <label class="field-label">整合包名称</label>
+                <input id="pkName" class="pcl-input" placeholder="我的整合包">
+              </div>
+              <div>
+                <label class="field-label">包版本</label>
+                <input id="pkVersion" class="pcl-input" value="1.0.0">
+              </div>
+            </div>
+            <div class="custom-two">
+              <div>
+                <label class="field-label">作者</label>
+                <input id="pkAuthor" class="pcl-input" placeholder="可选">
+              </div>
+              <div>
+                <label class="field-label">简介</label>
+                <input id="pkDesc" class="pcl-input" placeholder="可选">
+              </div>
+            </div>
+            <label class="custom-check"><input type="checkbox" id="pkConfig" checked> 带上 config 配置</label>
+            <label class="custom-check"><input type="checkbox" id="pkOptions" checked> 带上 options.txt / servers.dat</label>
+            <div class="custom-pack-actions">
+              <button class="primary-btn" id="btnPackBuild">生成 .mrpack</button>
+              <button class="ghost-btn" id="btnPackImport">导入整合包</button>
+              <input type="file" id="pkImportFile" accept=".mrpack,.zip" hidden>
+            </div>
+            <div class="dl-tip">
+              生成的 .mrpack 可以发给 PCL2 / HMCL / Modrinth App，也能再导入 MCLite。
+              没有 Modrinth 记录的模组会打进 overrides，自包含；分享前注意模组授权。
+            </div>
+          </div>
+          <div class="custom-pack-card">
+            <div class="pack-pick-head">
+              <h3>选择模组</h3>
+              <label class="custom-check"><input type="checkbox" id="pkSelectAll" checked> 全选</label>
+            </div>
+            <div class="pack-mod-pick" id="pkMods">
+              <div class="empty">先选择一个已安装版本</div>
+            </div>
+          </div>
+        </div>
+        <div class="custom-pack-result" id="packBuildResult" hidden></div>
       </div>
     </section>
 

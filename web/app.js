@@ -2594,6 +2594,7 @@
     $$(".pack-panel").forEach((p) => p.classList.remove("active"));
     $("#ptab-" + t.dataset.ptab).classList.add("active");
     if (t.dataset.ptab === "installed") loadPacks();
+    if (t.dataset.ptab === "custom") loadPackBuilder();
   }));
 
   function packCard(h) {
@@ -2717,6 +2718,120 @@
   });
   $("#btnOpenPackDir").addEventListener("click", async () => {
     try { await api("/api/modpack/open"); } catch (e) { toast(e.message, "err"); }
+  });
+
+  // ---------- 定制整合包 ----------
+  let packBuilderMods = [];
+
+  async function loadPackBuilder() {
+    const sel = $("#pkBase");
+    if (!sel) return;
+    const prev = sel.value || state.modVersion || state.launchVersion;
+    sel.innerHTML = state.installed.length
+      ? state.installed.map((v) => `<option value="${esc(v.id)}">${esc(v.id)}</option>`).join("")
+      : `<option value="">（没有已安装版本，先装一个）</option>`;
+    if (state.installed.some((v) => v.id === prev)) sel.value = prev;
+    await loadPackBuilderMods();
+  }
+
+  async function loadPackBuilderMods() {
+    const box = $("#pkMods");
+    const vid = $("#pkBase")?.value;
+    if (!vid) {
+      box.innerHTML = `<div class="empty">先选择一个已安装版本</div>`;
+      return;
+    }
+    box.innerHTML = `<div class="empty"><span class="spinner"></span> 读取模组…</div>`;
+    try {
+      const d = await api(`/api/mods?version=${encodeURIComponent(vid)}`);
+      packBuilderMods = d.mods || [];
+      if (!packBuilderMods.length) {
+        box.innerHTML = `<div class="empty">这个版本还没有模组</div>`;
+        return;
+      }
+      box.innerHTML = packBuilderMods.map((m) => `
+        <label class="pick-mod">
+          <input type="checkbox" data-packmod data-file="${esc(m.file)}" checked>
+          <span class="pm-main">
+            <span class="pm-name">${esc(m.name || m.file)}</span>
+            <span class="pm-sub">${esc(m.file)} · ${esc(m.loader || "unknown")}${m.version ? " " + esc(m.version) : ""}${m.enabled === false ? " · 已禁用" : ""}</span>
+          </span>
+        </label>`).join("");
+      const all = $("#pkSelectAll");
+      if (all) all.checked = true;
+    } catch (e) {
+      box.innerHTML = `<div class="empty"><strong>读取失败</strong>${esc(e.message)}</div>`;
+    }
+  }
+
+  $("#pkBase")?.addEventListener("change", loadPackBuilderMods);
+  $("#pkSelectAll")?.addEventListener("change", (e) => {
+    $$("#pkMods [data-packmod]").forEach((x) => { x.checked = e.target.checked; });
+  });
+
+  $("#btnPackBuild")?.addEventListener("click", async () => {
+    const vid = $("#pkBase")?.value || "";
+    const mods = $$("#pkMods [data-packmod]").filter((x) => x.checked).length;
+    if (!vid) return toast("先选择一个已安装版本", "err");
+    if (!mods) return toast("至少选一个模组", "err");
+    const b = $("#btnPackBuild");
+    const old = b.textContent;
+    b.disabled = true;
+    b.textContent = "正在打包…";
+    try {
+      const d = await api("/api/modpack/custom/build", {
+        body: {
+          version: vid,
+          name: $("#pkName").value.trim() || "自定义整合包",
+          pack_version: $("#pkVersion").value.trim() || "1.0.0",
+          author: $("#pkAuthor").value.trim(),
+          description: $("#pkDesc").value.trim(),
+          mods: $$("#pkMods [data-packmod]").filter((x) => x.checked).map((x) => x.dataset.file),
+          include_config: !!$("#pkConfig")?.checked,
+          include_options: !!$("#pkOptions")?.checked,
+        },
+      });
+      const p = d.pack;
+      const box = $("#packBuildResult");
+      box.hidden = false;
+      box.innerHTML = `<strong>已生成：${esc(p.name)}</strong>
+        <small>${esc(p.file)} · ${fmtBytes(p.size)} · ${p.files} 个可下载文件 / ${p.overrides} 个覆盖文件</small>
+        <button class="ghost-btn" id="btnPackOpenOut">打开导出目录</button>
+        <button class="ghost-btn" id="btnPackCopyPath">复制路径</button>`;
+      $("#btnPackOpenOut")?.addEventListener("click", async () => {
+        try { await api("/api/modpack/open?custom=1"); } catch (e) { toast(e.message, "err"); }
+      });
+      $("#btnPackCopyPath")?.addEventListener("click", async () => {
+        const ok = await copyText(p.path);
+        toast(ok ? "路径已复制" : "复制失败", ok ? "" : "err");
+      });
+      toast(`已生成 ${p.file}`);
+    } catch (e) { toast(e.message, "err"); }
+    finally { b.disabled = false; b.textContent = old; }
+  });
+
+  $("#btnPackImport")?.addEventListener("click", () => $("#pkImportFile")?.click());
+  $("#pkImportFile")?.addEventListener("change", async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const old = $("#btnPackImport").textContent;
+    $("#btnPackImport").disabled = true;
+    $("#btnPackImport").textContent = "正在导入…";
+    try {
+      const res = await fetch(`/api/modpack/import?name=${encodeURIComponent(f.name)}`, {
+        method: "POST", body: f,
+      });
+      const d = await res.json();
+      if (!res.ok || !d.ok) throw new Error(d.error || "导入失败");
+      toast(`已导入整合包：${d.pack.name}`);
+      const tab = $(".pack-tab[data-ptab='installed']");
+      if (tab) tab.click();
+    } catch (e) { toast(e.message, "err"); }
+    finally {
+      $("#btnPackImport").disabled = false;
+      $("#btnPackImport").textContent = old;
+      e.target.value = "";
+    }
   });
 
 

@@ -1,4 +1,4 @@
-"""MCLite 启动器 —— 主程序（零第三方依赖）。
+﻿"""MCLite 启动器 —— 主程序（零第三方依赖）。
 
 启动: python launcher.py
 """
@@ -31,7 +31,7 @@ from core import (auth, backup, bedrock, bedrock_game, bedrock_mods, clipboard, 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("MCLITE_PORT", "8722"))
 WEB = config.WEB
-APP_VERSION = "1.3.3.1"
+APP_VERSION = "1.4.0"
 
 # 内存中的临时下载件（转换结果）
 _DOWNLOADS: dict[str, tuple[bytes, str, float]] = {}
@@ -797,7 +797,10 @@ def api_modpack_installed() -> dict:
 
 def api_modpack_open(q: dict | None = None) -> dict:
     slug = (q or {}).get("slug", [""])[0]
-    d = modpack.pack_dir(slug) if slug else modpack.modpacks_dir()
+    if (q or {}).get("custom"):
+        d = modpack.custom_dir()
+    else:
+        d = modpack.pack_dir(slug) if slug else modpack.modpacks_dir()
     d.mkdir(parents=True, exist_ok=True)
     try:
         if os.name == "nt":
@@ -807,6 +810,32 @@ def api_modpack_open(q: dict | None = None) -> dict:
     except Exception as e:  # noqa: BLE001
         raise ApiError(f"无法打开目录: {e}")
     return {"ok": True, "dir": str(d)}
+
+
+def api_modpack_custom_build(body: dict) -> dict:
+    meta = modpack.build_custom(
+        body.get("version", ""), body.get("name", "自定义整合包"),
+        body.get("pack_version", "1.0.0"), body.get("author", ""),
+        body.get("description", ""), body.get("mods") or [],
+        bool(body.get("include_config", True)), bool(body.get("include_options", True)))
+    return {"ok": True, "pack": meta}
+
+
+def api_modpack_import(raw: bytes, filename: str) -> dict:
+    if not raw:
+        raise ApiError("没有收到文件")
+    tmpdir = modpack.custom_dir()
+    tmpdir.mkdir(parents=True, exist_ok=True)
+    tmp = tmpdir / f".import-{uuidlib.uuid4().hex}.mrpack"
+    try:
+        tmp.write_bytes(raw)
+        meta = modpack.import_mrpack(tmp, Path(filename).stem)
+    finally:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+    return {"ok": True, "pack": meta}
 
 
 def api_modpack_install(body: dict, emit) -> dict:
@@ -1226,6 +1255,12 @@ class Handler(BaseHTTPRequestHandler):
                 modpack.remove(body.get("slug") or "")
                 self._json({"ok": True})
                 return
+            if path == "/api/modpack/custom/build":
+                return self._json(api_modpack_custom_build(self._json_body()))
+            if path == "/api/modpack/import":
+                raw = self._body()
+                filename = q.get("name", ["pack.mrpack"])[0]
+                return self._json(api_modpack_import(raw, filename))
             if path == "/api/ygg/install":
                 self._json_body()
                 tid = tasks.manager.submit(
