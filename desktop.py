@@ -70,6 +70,15 @@ def main() -> None:
             except Exception as e:  # noqa: BLE001
                 return {"ok": False, "error": str(e)}
 
+        def copy_text(self, text: str):
+            """WebView 里 navigator.clipboard 不可靠，复制直接走系统剪贴板。"""
+            try:
+                from core import clipboard
+                ok = clipboard.set_text(text)
+                return {"ok": bool(ok), "error": "" if ok else "系统剪贴板被占用"}
+            except Exception as e:  # noqa: BLE001
+                return {"ok": False, "error": str(e)}
+
     api = Api()
     webview.create_window(
         "MCLite · 我的世界启动器",

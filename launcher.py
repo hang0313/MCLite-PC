@@ -1,4 +1,4 @@
-﻿"""MCLite 启动器 —— 主程序（零第三方依赖）。
+"""MCLite 启动器 —— 主程序（零第三方依赖）。
 
 启动: python launcher.py
 """
@@ -24,14 +24,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from core import (auth, backup, bedrock, bedrock_game, bedrock_mods, config, convert, doctor, recipe,  # noqa: E402
+from core import (auth, backup, bedrock, bedrock_game, bedrock_mods, clipboard, config, convert, doctor, recipe,  # noqa: E402
                   crossplay, java, lan, modpack, mods, mojang, selfcheck, tasks,
                   terracotta, wan, yggdrasil)
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("MCLITE_PORT", "8722"))
 WEB = config.WEB
-APP_VERSION = "1.3.3"
+APP_VERSION = "1.3.3.1"
 
 # 内存中的临时下载件（转换结果）
 _DOWNLOADS: dict[str, tuple[bytes, str, float]] = {}
@@ -760,6 +760,12 @@ def api_mods_health(q: dict) -> dict:
     return {"ok": True, **mods.health(vid)}
 
 
+def api_clipboard(body: dict) -> dict:
+    text = body.get("text", "")
+    ok = clipboard.set_text(text)
+    return {"ok": bool(ok), "error": "" if ok else "系统剪贴板被占用"}
+
+
 def api_mods_toggle(body: dict) -> dict:
     return {"ok": True, **mods.toggle(body.get("version", ""), body.get("file", ""))}
 
@@ -1468,6 +1474,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_mods_install(body))
         if path == "/api/mods/update-all":
             return self._json(api_mods_update_all(body))
+        if path == "/api/clipboard":
+            return self._json(api_clipboard(body))
         if path == "/api/bedrock/download":
             return self._json(api_bedrock_download(body))
         if path == "/api/bedrock/save-converted":

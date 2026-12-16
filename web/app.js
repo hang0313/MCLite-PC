@@ -136,6 +136,9 @@
     btn.addEventListener("click", () => gotoPage(btn.dataset.page, true));
   });
 
+  // 游戏内菜单（手机版）可直接调用
+  window.mcliteOpenPage = (name) => gotoPage(name, true);
+
   // ---------- 状态 ----------
   async function loadStatus() {
     try {
@@ -1808,15 +1811,8 @@
   const sponsorCopy = $("#btnCopySponsor");
   if (sponsorCopy) sponsorCopy.addEventListener("click", async () => {
     const email = "3102327602@qq.com";
-    try {
-      if (navigator.clipboard) await navigator.clipboard.writeText(email);
-      else {
-        const ta = document.createElement("textarea");
-        ta.value = email; document.body.appendChild(ta); ta.select();
-        document.execCommand("copy"); ta.remove();
-      }
-      toast("赞助邮箱已复制：" + email);
-    } catch (e) { toast("复制失败，请手动选择邮箱", "err"); }
+    const ok = await copyText(email);
+    toast(ok ? "赞助邮箱已复制：" + email : "复制失败，请手动选择邮箱", ok ? "" : "err");
   });
 
   $("#btnSaveGameDir").addEventListener("click", async () => {
@@ -1932,22 +1928,56 @@
   const mp = { status: null, timer: null, versionsLoaded: false, scanning: false, wasRunning: false };
 
   async function copyText(text) {
+    text = text == null ? "" : String(text);
+    // 1) 手机版 WebView 原生桥
+    if (typeof Android !== "undefined" && Android.copyText) {
+      try { Android.copyText(text); return true; } catch (e) { /* 继续尝试其他方式 */ }
+    }
+    // 2) 电脑版 pywebview 原生剪贴板
+    if (window.pywebview && window.pywebview.api && window.pywebview.api.copy_text) {
+      try {
+        const r = await window.pywebview.api.copy_text(text);
+        if (!r || r.ok !== false) return true;
+      } catch (e) { /* 继续 */ }
+    }
+    // 3) 浏览器 Clipboard API
     try {
       await navigator.clipboard.writeText(text);
       return true;
-    } catch { /* 退回 execCommand */ }
+    } catch (e) { /* 继续 */ }
+    // 4) execCommand 兜底
     try {
       const ta = document.createElement("textarea");
       ta.value = text;
       ta.style.position = "fixed";
+      ta.style.top = "-1000px";
       ta.style.opacity = "0";
       document.body.appendChild(ta);
+      ta.focus();
       ta.select();
       const ok = document.execCommand("copy");
       ta.remove();
-      return ok;
-    } catch { return false; }
+      if (ok) return true;
+    } catch (e) { /* 继续 */ }
+    // 5) 后端系统剪贴板兜底
+    try {
+      const r = await api("/api/clipboard", { body: { text } });
+      return !!r.ok;
+    } catch (e) { return false; }
   }
+
+  // Ctrl+C 复制界面上选中的文字（WebView 里原生复制在部分版本不生效）
+  document.addEventListener("keydown", async (ev) => {
+    if (!(ev.ctrlKey || ev.metaKey) || String(ev.key || "").toLowerCase() !== "c") return;
+    const t = ev.target;
+    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "")) return;
+    const sel = window.getSelection ? window.getSelection() : null;
+    const picked = sel ? sel.toString() : "";
+    if (!picked) return;
+    ev.preventDefault();
+    const ok = await copyText(picked);
+    toast(ok ? "已复制选中文字" : "复制失败，请重试", ok ? "" : "err");
+  });
 
   async function loadMpVersions() {
     try {
@@ -2875,10 +2905,7 @@
       if (!doctorLast) { toast("先扫描一次日志"); return; }
       try {
         const d = await api("/api/doctor/export", { body: { report: doctorLast.report || "" } });
-        try {
-          if (typeof Android !== "undefined" && Android.copyText) Android.copyText(doctorLast.report || "");
-          else if (navigator.clipboard) await navigator.clipboard.writeText(doctorLast.report || "");
-        } catch (e) { }
+        await copyText(doctorLast.report || "");
         toast("急救报告已保存：" + (d.path || ""));
       } catch (e) { toast(e.message, "err"); }
     });
@@ -2887,8 +2914,8 @@
       const copyBtn = e.target.closest("[data-doctor-copy]");
       if (copyBtn) {
         try {
-          if (navigator.clipboard) await navigator.clipboard.writeText(copyBtn.dataset.doctorCopy || "");
-          toast("问题描述已复制");
+          const ok = await copyText(copyBtn.dataset.doctorCopy || "");
+          toast(ok ? "问题描述已复制" : "复制失败，请手动选择文字", ok ? "" : "err");
         } catch (err) { toast("复制失败", "err"); }
         return;
       }
