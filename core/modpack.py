@@ -34,6 +34,9 @@ def modpacks_dir() -> Path:
 
 def pack_dir(slug: str) -> Path:
     safe = "".join(c if (c.isalnum() or c in "-_.") else "_" for c in (slug or "pack"))
+    safe = safe.strip(".")
+    if not safe:
+        raise RuntimeError("非法的整合包 ID")
     return modpacks_dir() / safe
 
 
@@ -351,6 +354,8 @@ def build_custom(version_id: str, name: str, pack_version: str = "1.0.0",
     version_id = (version_id or "").strip()
     if not version_id:
         raise RuntimeError("先选择一个已安装的游戏版本")
+    if version_id in (".", "..") or "/" in version_id or "\\" in version_id:
+        raise RuntimeError("非法的版本 ID")
     vdir = config.versions_dir() / version_id
     if not vdir.exists():
         raise RuntimeError("这个版本还没安装")

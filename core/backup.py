@@ -181,7 +181,8 @@ def restore(snapshot_id: str) -> dict:
             with zipfile.ZipFile(src) as z:
                 for member in z.infolist():
                     target = (tmp / member.filename).resolve()
-                    if not str(target).startswith(str(tmp.resolve())):
+                    base = tmp.resolve()
+                    if target != base and base not in target.parents:
                         raise ValueError("快照包含非法路径")
                     z.extract(member, tmp)
             extracted = tmp / "saves"

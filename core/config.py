@@ -160,6 +160,9 @@ def assets_dir() -> Path:
 
 def mods_dir(version_id: str | None = None) -> Path:
     if version_id:
+        vid = str(version_id)
+        if vid in (".", "..") or "/" in vid or "\\" in vid or "\x00" in vid:
+            raise ValueError("非法的版本 ID")
         return versions_dir() / version_id / "mods"
     return game_dir() / "mods"
 

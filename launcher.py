@@ -216,15 +216,21 @@ def api_doctor_apply(body: dict) -> dict:
         return backup.restore(sid)
     if action in ("open_url", "open_mods", "open_log"):
         if action == "open_url":
-            webbrowser.open(str(value or ""))
+            u = urllib.parse.urlparse(str(value or ""))
+            if u.scheme not in ("http", "https") or not u.netloc:
+                raise ApiError("只能打开 http/https 链接")
+            webbrowser.open(u.geturl())
         elif action == "open_mods":
             d = config.mods_dir(version or None)
             d.mkdir(parents=True, exist_ok=True)
             os.startfile(str(d))  # type: ignore[attr-defined]
         else:
-            p = str(value or "")
-            if p and Path(p).exists():
-                os.startfile(p)  # type: ignore[attr-defined]
+            p = Path(str(value or "")).resolve()
+            base = config.game_dir().resolve()
+            if p.suffix.lower() != ".log" or (p != base and base not in p.parents):
+                raise ApiError("只能打开游戏目录里的日志")
+            if p.is_file():
+                os.startfile(str(p))  # type: ignore[attr-defined]
         return {"ok": True}
     if action in ("disable", "disable_many"):
         names = value if isinstance(value, list) else [value]
@@ -1231,6 +1237,9 @@ class Handler(BaseHTTPRequestHandler):
         return self.rfile.read(n)
 
     def _json_body(self) -> dict:
+        ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        if ctype != "application/json":
+            raise ApiError("请求类型必须是 application/json")
         raw = self._body()
         if not raw:
             return {}
@@ -1255,7 +1264,8 @@ class Handler(BaseHTTPRequestHandler):
             # 静态
             rel = path.lstrip("/") or "index.html"
             target = (WEB / rel).resolve()
-            if not str(target).startswith(str(WEB.resolve())):
+            web_root = WEB.resolve()
+            if target != web_root and web_root not in target.parents:
                 self._json({"ok": False, "error": "forbidden"}, 403)
                 return
             if target.is_dir():

@@ -21,6 +21,10 @@ def dev_root() -> Path:
 
 def _project_dir(project_id: str) -> Path:
     safe = "".join(c if (c.isalnum() or c in "-_.") else "_" for c in (project_id or "project"))
+    # 防止 "." / ".." 把工程目录指向 dev 根目录之外
+    safe = safe.strip(".")
+    if not safe:
+        raise RuntimeError("非法的项目 ID")
     return dev_root() / safe
 
 

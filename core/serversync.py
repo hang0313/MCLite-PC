@@ -46,6 +46,8 @@ def export_sync(version_id: str) -> dict:
     version_id = (version_id or "").strip()
     if not version_id:
         raise RuntimeError("先选择一个已安装版本")
+    if version_id in (".", "..") or "/" in version_id or "\\" in version_id:
+        raise RuntimeError("非法的版本 ID")
     moddir = config.mods_dir(version_id)
     moddir.mkdir(parents=True, exist_ok=True)
     outdir = config.game_dir() / "server-sync"
@@ -84,6 +86,8 @@ def sync_from_url(version_id: str, url: str) -> dict:
     url = (url or "").strip()
     if not version_id:
         raise RuntimeError("先选择一个已安装版本")
+    if version_id in (".", "..") or "/" in version_id or "\\" in version_id:
+        raise RuntimeError("非法的版本 ID")
     if not url:
         raise RuntimeError("先填同步包地址")
     if not url.lower().startswith(("http://", "https://")):
