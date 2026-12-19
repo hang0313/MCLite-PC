@@ -156,3 +156,9 @@ pip install pyinstaller pywebview
 - 只保留最新版本；更新后删除上一个版本的发布包、旧 APK、旧 GitHub Release 和旧 tag。
 - 手机版合并为一个 APK：稳定版全部功能 + Pojav 渲染/按键。
 - 视频素材只保留当前版本成片和常驻科普视频。
+
+## 1.5.0
+
+- 开发工作台：Fabric 模组、资源包、光影包、整合包项目
+- 服务器模组同步：导出同步包，客户端自动同步
+- 致谢：Decision

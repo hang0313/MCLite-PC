@@ -49,6 +49,10 @@
         <svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3 7l9 4 9-4M12 11v10" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 9.5v5l2 1" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
         <span>整合包</span>
       </button>
+      <button class="nav-item" data-page="dev">
+        <svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>开发</span>
+      </button>
       <button class="nav-item" data-page="convert">
         <svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <span>转换器</span>
@@ -349,6 +353,25 @@
           <div class="mod-list" id="bedAddonList"></div>
         </details>
       </div>
+
+      <div class="sync-card">
+        <div class="sync-head">
+          <div>
+            <h3>服务器模组同步</h3>
+            <p>服务器更新 mods 后重新导出同步包，客户端填地址就能跟着更新；勾选自动同步会在启动前检查。</p>
+          </div>
+          <div class="sync-actions">
+            <button class="ghost-btn" id="btnSyncExport">导出同步包</button>
+            <button class="ghost-btn" id="btnSyncOpen">打开同步目录</button>
+          </div>
+        </div>
+        <div class="sync-row">
+          <input id="syncUrl" class="pcl-input" placeholder="同步包地址，例如 https://www.example.com/pack.mclite-sync.zip">
+          <button class="primary-btn" id="btnSyncNow">立即同步</button>
+        </div>
+        <label class="custom-check"><input type="checkbox" id="syncAuto"> 启动游戏前自动同步</label>
+        <div class="dl-tip" id="syncStatus">当前同步版本由「模组」页上方选中的版本决定。</div>
+      </div>
     </section>
 
     <!-- ============ 转换器 ============ -->
@@ -445,6 +468,62 @@
           </div>
         </div>
         <div class="custom-pack-result" id="packBuildResult" hidden></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-dev">
+      <header class="page-head">
+        <div>
+          <h2>开发工作台</h2>
+          <p class="sub">直接在启动器里建 Fabric 模组、资源包、光影包和整合包项目，改文件、构建、安装</p>
+        </div>
+      </header>
+      <div class="dev-grid">
+        <aside class="dev-side">
+          <div class="dev-card">
+            <h3>新建项目</h3>
+            <label class="field-label">项目类型</label>
+            <select id="devKind" class="pcl-input">
+              <option value="fabric">Fabric 模组</option>
+              <option value="resourcepack">资源包 / 材质包</option>
+              <option value="shaderpack">光影包</option>
+              <option value="modpack">整合包</option>
+            </select>
+            <label class="field-label">项目名称</label>
+            <input id="devName" class="pcl-input" placeholder="例如 我的第一个模组">
+            <label class="field-label">短名 / ID</label>
+            <input id="devId" class="pcl-input" placeholder="例如 mymod">
+            <label class="field-label">Minecraft 版本</label>
+            <input id="devMc" class="pcl-input" value="1.21.4">
+            <button class="primary-btn" id="btnDevCreate" style="margin-top:12px;width:100%">创建项目</button>
+          </div>
+          <div class="dev-card">
+            <h3>我的项目</h3>
+            <div id="devProjects" class="dev-projects"></div>
+          </div>
+        </aside>
+        <section class="dev-main">
+          <div class="dev-toolbar">
+            <strong id="devTitle">先选择或创建一个项目</strong>
+            <div class="dev-actions">
+              <button class="ghost-btn" id="btnDevOpen">打开目录</button>
+              <button class="ghost-btn" id="btnDevBuild">构建</button>
+              <button class="primary-btn" id="btnDevInstall">安装到游戏</button>
+            </div>
+          </div>
+          <div class="dev-code-grid">
+            <div id="devFiles" class="dev-files"></div>
+            <div class="dev-editor-wrap">
+              <div class="dev-editor-head">
+                <span id="devPath">未打开文件</span>
+                <button class="ghost-btn" id="btnDevNewFile">新建文件</button>
+                <button class="ghost-btn" id="btnDevSave">保存</button>
+              </div>
+              <textarea id="devEditor" class="dev-editor" spellcheck="false" placeholder="选择左边的文件开始编辑"></textarea>
+            </div>
+          </div>
+          <pre id="devLog" class="dev-log">构建日志会显示在这里</pre>
+        </section>
       </div>
     </section>
 

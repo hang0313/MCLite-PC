@@ -1,11 +1,11 @@
-﻿# -*- mode: python ; coding: utf-8 -*-
+# -*- mode: python ; coding: utf-8 -*-
 
 
 a = Analysis(
     ['desktop.py'],
     pathex=[],
     binaries=[],
-    datas=[('web', 'web'), ('tools/terracotta', 'tools/terracotta')],
+    datas=[('web', 'web'), ('tools/terracotta', 'tools/terracotta'), ('tools/gradle-wrapper', 'tools/gradle-wrapper')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

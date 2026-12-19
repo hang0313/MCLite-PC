@@ -24,14 +24,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from core import (auth, backup, bedrock, bedrock_game, bedrock_mods, clipboard, config, convert, doctor, recipe,  # noqa: E402
-                  crossplay, java, lan, modpack, mods, mojang, selfcheck, tasks,
+from core import (auth, backup, bedrock, bedrock_game, bedrock_mods, clipboard, config, convert, dev, doctor, recipe,  # noqa: E402
+                  crossplay, java, lan, modpack, mods, mojang, selfcheck, serversync, tasks,
                   terracotta, wan, yggdrasil)
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("MCLITE_PORT", "8722"))
 WEB = config.WEB
-APP_VERSION = "1.4.0"
+APP_VERSION = "1.5.0"
 
 # 内存中的临时下载件（转换结果）
 _DOWNLOADS: dict[str, tuple[bytes, str, float]] = {}
@@ -683,6 +683,13 @@ def api_launch(body: dict, emit):
         emit({"kind": "log", "message": f"世界时光机：本次快照失败，已跳过（{e}）"})
 
     config.mods_dir(vid).mkdir(parents=True, exist_ok=True)
+    if cfg.get("sync_auto") and str(cfg.get("sync_url") or "").strip():
+        emit({"kind": "log", "message": "服务器模组同步：检查更新…"})
+        try:
+            sr = serversync.sync_from_url(vid, str(cfg.get("sync_url") or ""))
+            emit({"kind": "log", "message": f"服务器模组同步：新增 {sr.get('added', 0)} / 更新 {sr.get('updated', 0)} / 移除 {sr.get('removed', 0)}"})
+        except Exception as e:  # noqa: BLE001
+            emit({"kind": "log", "level": "warn", "message": f"服务器模组同步失败，继续启动：{e}"})
     cwd.mkdir(parents=True, exist_ok=True)
     emit({"kind": "launching", "message": "正在启动 Minecraft…"})
 
@@ -850,6 +857,78 @@ def api_modpack_install(body: dict, emit) -> dict:
         raise ApiError("缺少 version 或 slug")
     meta = modpack.install(vid, slug, emit, title=body.get("name") or "")
     return {"ok": True, "pack": meta}
+
+
+def api_dev_projects() -> dict:
+    return {"ok": True, "projects": dev.list_projects()}
+
+
+def api_dev_create(body: dict) -> dict:
+    meta = dev.create_project(body.get("kind", ""), body.get("name", ""),
+                              body.get("id", ""), body.get("mc", "1.21.4"),
+                              body.get("author", "MCLite"), body.get("version", "1.0.0"))
+    return {"ok": True, "project": meta}
+
+
+def api_dev_files(q: dict) -> dict:
+    return {"ok": True, **dev.list_files(q.get("project", [""])[0])}
+
+
+def api_dev_file(q: dict) -> dict:
+    return {"ok": True, "text": dev.read_file(q.get("project", [""])[0], q.get("path", [""])[0])}
+
+
+def api_dev_save(body: dict) -> dict:
+    dev.save_file(body.get("project", ""), body.get("path", ""), body.get("text", ""))
+    return {"ok": True}
+
+
+def api_dev_delete(body: dict) -> dict:
+    dev.delete_file(body.get("project", ""), body.get("path", ""))
+    return {"ok": True}
+
+
+def api_dev_build(body: dict) -> dict:
+    return dev.build_project(body.get("project", ""))
+
+
+def api_dev_install(body: dict) -> dict:
+    return dev.install_artifact(body.get("project", ""), body.get("version", ""))
+
+
+def api_dev_open(q: dict) -> dict:
+    d = dev._project_dir(q.get("project", [""])[0])
+    if not d.exists():
+        raise ApiError("项目不存在")
+    try:
+        if os.name == "nt":
+            os.startfile(str(d))  # type: ignore[attr-defined]
+        else:
+            subprocess.Popen(["xdg-open", str(d)])
+    except Exception as e:  # noqa: BLE001
+        raise ApiError(f"无法打开目录: {e}")
+    return {"ok": True, "dir": str(d)}
+
+
+def api_sync_export(body: dict) -> dict:
+    return serversync.export_sync(body.get("version", ""))
+
+
+def api_sync_now(body: dict) -> dict:
+    return serversync.sync_from_url(body.get("version", ""), body.get("url", ""))
+
+
+def api_sync_open() -> dict:
+    d = config.game_dir() / "server-sync"
+    d.mkdir(parents=True, exist_ok=True)
+    try:
+        if os.name == "nt":
+            os.startfile(str(d))  # type: ignore[attr-defined]
+        else:
+            subprocess.Popen(["xdg-open", str(d)])
+    except Exception as e:  # noqa: BLE001
+        raise ApiError(f"无法打开目录: {e}")
+    return {"ok": True, "dir": str(d)}
 
 
 def api_mods_search(q: dict) -> dict:
@@ -1266,6 +1345,20 @@ class Handler(BaseHTTPRequestHandler):
                 raw = self._body()
                 filename = q.get("name", ["pack.mrpack"])[0]
                 return self._json(api_modpack_import(raw, filename))
+            if path == "/api/dev/create":
+                return self._json(api_dev_create(self._json_body()))
+            if path == "/api/dev/save":
+                return self._json(api_dev_save(self._json_body()))
+            if path == "/api/dev/delete":
+                return self._json(api_dev_delete(self._json_body()))
+            if path == "/api/dev/build":
+                return self._json(api_dev_build(self._json_body()))
+            if path == "/api/dev/install":
+                return self._json(api_dev_install(self._json_body()))
+            if path == "/api/sync/export":
+                return self._json(api_sync_export(self._json_body()))
+            if path == "/api/sync/now":
+                return self._json(api_sync_now(self._json_body()))
             if path == "/api/ygg/install":
                 self._json_body()
                 tid = tasks.manager.submit(
@@ -1397,6 +1490,16 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(api_modpack_installed())
         if path == "/api/modpack/open":
             return self._json(api_modpack_open(q))
+        if path == "/api/dev/projects":
+            return self._json(api_dev_projects())
+        if path == "/api/dev/files":
+            return self._json(api_dev_files(q))
+        if path == "/api/dev/file":
+            return self._json(api_dev_file(q))
+        if path == "/api/dev/open":
+            return self._json(api_dev_open(q))
+        if path == "/api/sync/open":
+            return self._json(api_sync_open())
         if path == "/api/mods/versions":
             return self._json(api_mods_versions(q))
         if path == "/api/mc-versions":

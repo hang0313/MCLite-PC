@@ -121,6 +121,7 @@
     $("#page-" + name).classList.add("active");
     if (name === "mods") refreshMods();
     if (name === "modpack") loadPacks();
+    if (name === "dev") loadDevProjects();
     if (name === "bedrock") loadBedrock();
     if (name === "settings") renderSettings();
     if (name === "doctor") loadDoctor();
@@ -721,6 +722,7 @@
       state.modVersion = keep;
     }
     await loadLocalMods();
+    loadSyncSettings();
   }
 
   async function loadLocalMods() {
@@ -2840,6 +2842,203 @@
       $("#btnPackImport").textContent = old;
       e.target.value = "";
     }
+  });
+
+
+  // ---------- 开发工作台 ----------
+  const DEV = { projects: [], current: null, files: [], path: "" };
+
+  async function loadDevProjects() {
+    const box = $("#devProjects");
+    if (!box) return;
+    try {
+      const d = await api("/api/dev/projects");
+      DEV.projects = d.projects || [];
+      box.innerHTML = DEV.projects.length
+        ? DEV.projects.map((p) => `
+          <button class="dev-project" data-devproj="${esc(p.id)}">
+            <strong>${esc(p.name)}</strong>
+            <span>${esc(p.kind)} · MC ${esc(p.mc || "?")} · ${fmtBytes(p.size || 0)}</span>
+          </button>`).join("")
+        : `<div class="empty">还没有项目，先建一个</div>`;
+      $$("[data-devproj]", box).forEach((b) => b.addEventListener("click", () => openDevProject(b.dataset.devproj)));
+      if (DEV.current && DEV.projects.some((p) => p.id === DEV.current)) {
+        openDevProject(DEV.current);
+      } else if (DEV.projects.length && !DEV.current) {
+        openDevProject(DEV.projects[0].id);
+      }
+    } catch (e) {
+      box.innerHTML = `<div class="empty"><strong>读取失败</strong>${esc(e.message)}</div>`;
+    }
+  }
+
+  async function openDevProject(pid) {
+    const meta = DEV.projects.find((p) => p.id === pid);
+    if (!meta) return;
+    DEV.current = pid;
+    DEV.path = "";
+    $("#devTitle").textContent = `${meta.name} · ${meta.kind}`;
+    $("#devLog").textContent = "构建日志会显示在这里";
+    $("#devEditor").value = "";
+    $("#devPath").textContent = "未打开文件";
+    $$("[data-devproj]").forEach((b) => b.classList.toggle("active", b.dataset.devproj === pid));
+    try {
+      const d = await api(`/api/dev/files?project=${encodeURIComponent(pid)}`);
+      DEV.files = d.files || [];
+      const box = $("#devFiles");
+      const texts = DEV.files.filter((f) => f.text);
+      box.innerHTML = texts.length
+        ? texts.map((f) => `<button class="dev-file" data-devfile="${esc(f.path)}">${esc(f.path)}</button>`).join("")
+        : `<div class="empty">没有可编辑的文本文件</div>`;
+      $$("[data-devfile]", box).forEach((b) => b.addEventListener("click", () => openDevFile(b.dataset.devfile)));
+      if (texts.length) openDevFile(texts[0].path);
+    } catch (e) {
+      $("#devFiles").innerHTML = `<div class="empty"><strong>读取失败</strong>${esc(e.message)}</div>`;
+    }
+  }
+
+  async function openDevFile(path) {
+    if (!DEV.current) return;
+    try {
+      const d = await api(`/api/dev/file?project=${encodeURIComponent(DEV.current)}&path=${encodeURIComponent(path)}`);
+      DEV.path = path;
+      $("#devEditor").value = d.text || "";
+      $("#devPath").textContent = path;
+      $$("[data-devfile]").forEach((b) => b.classList.toggle("active", b.dataset.devfile === path));
+    } catch (e) { toast(e.message, "err"); }
+  }
+
+  $("#btnDevCreate")?.addEventListener("click", async () => {
+    const b = $("#btnDevCreate");
+    const old = b.textContent;
+    b.disabled = true;
+    b.textContent = "创建中…";
+    try {
+      const d = await api("/api/dev/create", { body: {
+        kind: $("#devKind").value, name: $("#devName").value.trim(),
+        id: $("#devId").value.trim(), mc: $("#devMc").value.trim() || "1.21.4",
+        author: state.config.playerName || state.config.username || "MCLite",
+      } });
+      toast(`项目已创建：${d.project.name}`);
+      DEV.current = d.project.id;
+      await loadDevProjects();
+    } catch (e) { toast(e.message, "err"); }
+    finally { b.disabled = false; b.textContent = old; }
+  });
+
+  $("#btnDevSave")?.addEventListener("click", async () => {
+    if (!DEV.current) return toast("先打开一个项目", "err");
+    let path = DEV.path;
+    if (!path) {
+      path = prompt("文件路径，例如 src/main/java/com/example/MyMod.java");
+      if (!path) return;
+    }
+    try {
+      await api("/api/dev/save", { body: { project: DEV.current, path, text: $("#devEditor").value } });
+      toast("已保存");
+      DEV.path = path;
+      $("#devPath").textContent = path;
+      await openDevProject(DEV.current);
+    } catch (e) { toast(e.message, "err"); }
+  });
+
+  $("#btnDevNewFile")?.addEventListener("click", async () => {
+    if (!DEV.current) return toast("先打开一个项目", "err");
+    const path = prompt("新文件路径（会创建目录），例如 assets/mymod/lang/zh_cn.json");
+    if (!path) return;
+    try {
+      await api("/api/dev/save", { body: { project: DEV.current, path, text: "" } });
+      DEV.path = path;
+      await openDevProject(DEV.current);
+      toast("文件已创建");
+    } catch (e) { toast(e.message, "err"); }
+  });
+
+  $("#btnDevBuild")?.addEventListener("click", async () => {
+    if (!DEV.current) return toast("先打开一个项目", "err");
+    const b = $("#btnDevBuild");
+    const old = b.textContent;
+    b.disabled = true;
+    b.textContent = "构建中…";
+    $("#devLog").textContent = "正在构建…\nFabric 项目首次构建会下载 Gradle 和依赖，请稍等。";
+    try {
+      const d = await api("/api/dev/build", { body: { project: DEV.current } });
+      $("#devLog").textContent = (d.output || "") + "\n" + (d.message || "");
+      toast(d.message || "构建完成");
+    } catch (e) {
+      $("#devLog").textContent = e.message;
+      toast("构建失败", "err");
+    } finally { b.disabled = false; b.textContent = old; }
+  });
+
+  $("#btnDevInstall")?.addEventListener("click", async () => {
+    if (!DEV.current) return toast("先打开一个项目", "err");
+    const b = $("#btnDevInstall");
+    const old = b.textContent;
+    b.disabled = true;
+    b.textContent = "安装中…";
+    try {
+      const d = await api("/api/dev/install", { body: {
+        project: DEV.current, version: state.modVersion || state.launchVersion || "",
+      } });
+      $("#devLog").textContent = d.message || "已安装";
+      toast(d.message || "已安装");
+    } catch (e) { toast(e.message, "err"); }
+    finally { b.disabled = false; b.textContent = old; }
+  });
+
+  $("#btnDevOpen")?.addEventListener("click", async () => {
+    if (!DEV.current) return toast("先打开一个项目", "err");
+    try { await api(`/api/dev/open?project=${encodeURIComponent(DEV.current)}`); } catch (e) { toast(e.message, "err"); }
+  });
+
+  // ---------- 服务器模组同步 ----------
+  function loadSyncSettings() {
+    if (!$("#syncUrl")) return;
+    $("#syncUrl").value = state.config.sync_url || "";
+    $("#syncAuto").checked = !!state.config.sync_auto;
+  }
+
+  async function saveSyncSettings() {
+    try {
+      const d = await api("/api/config", { body: {
+        sync_url: $("#syncUrl").value.trim(), sync_auto: !!$("#syncAuto").checked,
+      } });
+      if (d.config) state.config = d.config;
+    } catch (e) { toast(e.message, "err"); }
+  }
+
+  $("#syncAuto")?.addEventListener("change", saveSyncSettings);
+  $("#syncUrl")?.addEventListener("change", saveSyncSettings);
+
+  $("#btnSyncExport")?.addEventListener("click", async () => {
+    const vid = state.modVersion || $("#modVersionSel")?.value || "";
+    try {
+      const d = await api("/api/sync/export", { body: { version: vid } });
+      $("#syncStatus").textContent = `已导出 ${d.file}，含 ${d.mods} 个模组，${fmtBytes(d.size)}；把它上传到服务器或网盘，客户端填地址即可。`;
+      toast("同步包已导出");
+    } catch (e) { toast(e.message, "err"); }
+  });
+
+  $("#btnSyncOpen")?.addEventListener("click", async () => {
+    try { await api("/api/sync/open"); } catch (e) { toast(e.message, "err"); }
+  });
+
+  $("#btnSyncNow")?.addEventListener("click", async () => {
+    const vid = state.modVersion || $("#modVersionSel")?.value || "";
+    const b = $("#btnSyncNow");
+    const old = b.textContent;
+    b.disabled = true;
+    b.textContent = "同步中…";
+    try {
+      await saveSyncSettings();
+      const d = await api("/api/sync/now", { body: { version: vid, url: $("#syncUrl").value.trim() } });
+      $("#syncStatus").textContent = `同步完成：新增 ${d.added} / 更新 ${d.updated} / 移除 ${d.removed}，共 ${d.total} 个模组。`;
+      toast("服务器模组同步完成");
+    } catch (e) {
+      $("#syncStatus").textContent = e.message;
+      toast(e.message, "err");
+    } finally { b.disabled = false; b.textContent = old; }
   });
 
 

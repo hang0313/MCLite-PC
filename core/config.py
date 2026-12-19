@@ -54,6 +54,9 @@ DEFAULT_CONFIG = {
     "mirror_migrated": False,
     # 1.3.2 起：启动器和游戏文件分文件夹
     "layout_migrated": False,
+    # 服务器模组同步
+    "sync_url": "",
+    "sync_auto": False,
 }
 
 _lock = threading.Lock()
