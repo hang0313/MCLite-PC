@@ -114,11 +114,22 @@
   // ---------- 页面切换 ----------
   function gotoPage(name, push) {
     const btn = $$(".nav-item").find((b) => b.dataset.page === name);
-    if (!btn || !$("#page-" + name)) return false;
+    const page = $("#page-" + name);
+    if (!btn || !page) {
+      if (typeof toast === "function") toast("页面不存在：" + name, "err");
+      return false;
+    }
     $$(".nav-item").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
-    $$(".page").forEach((p) => p.classList.remove("active"));
-    $("#page-" + name).classList.add("active");
+    // 先清掉所有页面的内联 display，避免旧代码或缓存把页面永久藏住
+    $$(".page").forEach((p) => {
+      p.classList.remove("active");
+      p.style.display = "";
+    });
+    page.classList.add("active");
+    page.style.display = "block";
+    const main = $(".main");
+    if (main) main.scrollTop = 0;
     if (name === "mods") refreshMods();
     if (name === "modpack") loadPacks();
     if (name === "dev") loadDevProjects();

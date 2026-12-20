@@ -31,7 +31,7 @@ from core import (auth, backup, bedrock, bedrock_game, bedrock_mods, clipboard, 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("MCLITE_PORT", "8722"))
 WEB = config.WEB
-APP_VERSION = "1.5.0"
+APP_VERSION = "1.5.0.1"
 
 # 内存中的临时下载件（转换结果）
 _DOWNLOADS: dict[str, tuple[bytes, str, float]] = {}
