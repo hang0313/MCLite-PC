@@ -77,6 +77,10 @@
         <svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-9.5-9A5.5 5.5 0 0 1 12 5.5 5.5 5.5 0 0 1 21.5 12c-2 4.3-9.5 9-9.5 9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
         <span>赞助</span>
       </button>
+      <button class="nav-item" data-page="feedback">
+        <svg viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 10h8M8 13h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span>意见反馈</span>
+      </button>
       <button class="nav-item" data-page="settings">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <span>设置</span>
@@ -873,6 +877,59 @@
       <div class="sponsor-thanks">
         <h3>赞助名单</h3>
         <p class="muted">感谢名单整理中。赞助后如果希望署名，请在邮件里告诉我。</p>
+      </div>
+    </section>
+
+    <!-- ============ 意见反馈 ============ -->
+    <section class="page" id="page-feedback">
+      <header class="page-head">
+        <div>
+          <h2>意见反馈</h2>
+          <p class="sub">Bug、功能想法、界面问题都可以直接发到 3102327602@qq.com</p>
+        </div>
+      </header>
+
+      <div class="feedback-grid">
+        <div class="feedback-card">
+          <label class="field-label">反馈类型</label>
+          <select id="fbType" class="pcl-input">
+            <option value="Bug 反馈">Bug 反馈</option>
+            <option value="功能建议">功能建议</option>
+            <option value="界面问题">界面问题</option>
+            <option value="其他">其他</option>
+          </select>
+          <label class="field-label">反馈内容</label>
+          <textarea id="fbText" class="pcl-input" rows="8" placeholder="写清楚你遇到的情况：哪个页面、点了什么、看到了什么、希望变成什么。"></textarea>
+          <label class="field-label">联系方式（可选）</label>
+          <input id="fbContact" class="pcl-input" placeholder="QQ / 邮箱，方便我回复你">
+          <label class="custom-check"><input type="checkbox" id="fbInfo" checked> 附带版本、系统和运行环境信息</label>
+          <div class="feedback-actions">
+            <button class="primary-btn" id="btnFeedbackSend">发送到邮箱</button>
+            <button class="ghost-btn" id="btnFeedbackCopy">复制反馈内容</button>
+          </div>
+          <div class="dl-tip" id="fbStatus">
+            点击后会打开系统邮件客户端，收件人已经填成 3102327602@qq.com；在邮件里点发送即可。
+          </div>
+        </div>
+
+        <div class="feedback-card">
+          <h3>收件地址</h3>
+          <div class="feedback-email">3102327602@qq.com</div>
+          <div class="feedback-actions">
+            <button class="ghost-btn" id="btnFeedbackCopyMail">复制邮箱地址</button>
+            <button class="ghost-btn" id="btnFeedbackOpenMail">打开邮箱客户端</button>
+          </div>
+          <div class="dl-tip">
+            没有配置邮件客户端时，可以点「复制反馈内容」，再手动发到上面的邮箱。
+          </div>
+          <h3 style="margin-top:10px">反馈建议带上的信息</h3>
+          <ul class="feedback-list">
+            <li>哪个页面、哪个按钮</li>
+            <li>能稳定复现的操作步骤</li>
+            <li>期望的结果和实际结果</li>
+            <li>如果是 Bug，带上启动器版本号</li>
+          </ul>
+        </div>
       </div>
     </section>
 

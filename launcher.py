@@ -24,14 +24,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from core import (auth, backup, bedrock, bedrock_game, bedrock_mods, clipboard, config, convert, dev, doctor, recipe,  # noqa: E402
+from core import (auth, backup, bedrock, bedrock_game, bedrock_mods, clipboard, config, convert, dev, doctor, feedback, recipe,  # noqa: E402
                   crossplay, java, lan, modpack, mods, mojang, selfcheck, serversync, tasks,
                   terracotta, wan, yggdrasil)
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("MCLITE_PORT", "8722"))
 WEB = config.WEB
-APP_VERSION = "1.5.0.1"
+APP_VERSION = "1.5.0.2"
 
 # 内存中的临时下载件（转换结果）
 _DOWNLOADS: dict[str, tuple[bytes, str, float]] = {}
@@ -77,6 +77,7 @@ def api_status(q: dict) -> dict:
         support_next = 10
     return {
         "ok": True,
+        "version": APP_VERSION,
         "gameDir": str(gd),
         "systemMc": str(config.system_minecraft()),
         "systemMcExists": config.system_minecraft().exists(),
@@ -920,6 +921,10 @@ def api_sync_export(body: dict) -> dict:
     return serversync.export_sync(body.get("version", ""))
 
 
+def api_feedback(body: dict) -> dict:
+    return feedback.send(body)
+
+
 def api_sync_now(body: dict) -> dict:
     return serversync.sync_from_url(body.get("version", ""), body.get("url", ""))
 
@@ -1369,6 +1374,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(api_sync_export(self._json_body()))
             if path == "/api/sync/now":
                 return self._json(api_sync_now(self._json_body()))
+            if path == "/api/feedback":
+                return self._json(api_feedback(self._json_body()))
             if path == "/api/ygg/install":
                 self._json_body()
                 tid = tasks.manager.submit(

@@ -3053,6 +3053,88 @@
   });
 
 
+  // ---------- 意见反馈 ----------
+  const FEEDBACK_MAIL = "3102327602@qq.com";
+
+  function feedbackDraft() {
+    const text = ($("#fbText")?.value || "").trim();
+    const type = $("#fbType")?.value || "其他";
+    const contact = ($("#fbContact")?.value || "").trim();
+    const includeInfo = !!$("#fbInfo")?.checked;
+    const version = state.status?.version || "1.5.0.2";
+    const platform = `${navigator.platform || ""} / ${navigator.userAgent || ""}`.slice(0, 180);
+    let body = text;
+    if (contact) body += `\n\n联系方式：${contact}`;
+    if (includeInfo) body += `\n版本：${version}\n环境：${platform}`;
+    return { text, type, contact, include_info: includeInfo, version, platform, body };
+  }
+
+  function feedbackCheck() {
+    const f = feedbackDraft();
+    if (!f.text) {
+      toast("先写点反馈内容", "err");
+      return null;
+    }
+    return f;
+  }
+
+  $("#btnFeedbackSend")?.addEventListener("click", async () => {
+    const f = feedbackCheck();
+    if (!f) return;
+    const b = $("#btnFeedbackSend");
+    const old = b.textContent;
+    b.disabled = true;
+    b.textContent = "正在打开邮件…";
+    try {
+      const d = await api("/api/feedback", { body: {
+        type: f.type, text: f.text, contact: f.contact, include_info: f.include_info,
+        version: f.version, platform: f.platform,
+      } });
+      $("#fbStatus").textContent = d.opened
+        ? `已打开邮件客户端，收件人 ${FEEDBACK_MAIL}，正文已经填好；在邮件里点发送即可。`
+        : `邮件客户端没有打开，反馈内容已保存到本地；可以复制内容后手动发到 ${FEEDBACK_MAIL}。`;
+      toast(d.opened ? "已打开邮件客户端" : "邮件客户端没有打开，请复制内容后手动发送", d.opened ? "" : "err");
+    } catch (e) {
+      const subject = `[MCLite 反馈] ${f.type}`;
+      const href = `mailto:${FEEDBACK_MAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(f.body)}`;
+      $("#fbStatus").textContent = `${e.message}；也可以复制内容，手动发到 ${FEEDBACK_MAIL}。`;
+      try { window.location.href = href; } catch { /* 忽略 */ }
+    } finally { b.disabled = false; b.textContent = old; }
+  });
+
+  $("#btnFeedbackCopy")?.addEventListener("click", async () => {
+    const f = feedbackCheck();
+    if (!f) return;
+    const content = `收件人：${FEEDBACK_MAIL}\n类型：${f.type}\n\n${f.body}`;
+    const ok = await copyText(content);
+    if (ok) {
+      $("#fbStatus").textContent = `已复制，直接粘贴发到 ${FEEDBACK_MAIL} 即可。`;
+      toast("反馈内容已复制");
+    } else {
+      toast("复制失败，请手动选中", "err");
+    }
+  });
+
+  $("#btnFeedbackCopyMail")?.addEventListener("click", async () => {
+    const ok = await copyText(FEEDBACK_MAIL);
+    toast(ok ? "邮箱地址已复制" : "复制失败", ok ? "" : "err");
+  });
+
+  $("#btnFeedbackOpenMail")?.addEventListener("click", async () => {
+    const f = feedbackCheck();
+    if (!f) return;
+    try {
+      const d = await api("/api/feedback", { body: {
+        type: f.type, text: f.text, contact: f.contact, include_info: f.include_info,
+        version: f.version, platform: f.platform,
+      } });
+      $("#fbStatus").textContent = d.opened
+        ? `已打开邮件客户端，收件人 ${FEEDBACK_MAIL}。`
+        : `邮件客户端没有打开；请复制内容手动发到 ${FEEDBACK_MAIL}。`;
+    } catch (e) { toast(e.message, "err"); }
+  });
+
+
   // ---------- 自动更新检查 ----------
   (function checkUpdate() {
     const modal = $("#updateModal");

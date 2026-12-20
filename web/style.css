@@ -2426,3 +2426,13 @@ input:focus, select:focus, textarea:focus, .pcl-input:focus {
   .avatar { width: 28px; height: 28px; flex-basis: 28px; }
   .mini-info strong { font-size: 11.5px; }
 }
+/* 意见反馈 */
+.feedback-grid{display:grid;grid-template-columns:1.35fr .85fr;gap:18px;align-items:start}
+.feedback-card{border:1px solid var(--line);border-radius:20px;padding:22px;background:linear-gradient(160deg,rgba(22,32,47,.94),rgba(13,20,31,.96));box-shadow:0 10px 26px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.035)}
+.feedback-card h3{margin:0 0 10px;font-size:15px}
+.feedback-card .field-label{display:block;margin:14px 0 6px;font-size:12px;color:var(--text-3)}
+.feedback-card textarea{width:100%;resize:vertical;min-height:150px;padding:12px 14px;font-family:inherit;line-height:1.6}
+.feedback-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.feedback-email{font-size:20px;font-weight:700;color:var(--green);letter-spacing:.2px;padding:14px 16px;border-radius:14px;background:rgba(92,240,178,.07);border:1px solid rgba(92,240,178,.18);word-break:break-all}
+.feedback-list{margin:10px 0 0 18px;padding:0;color:var(--text-2);font-size:13px;line-height:2}
+@media(max-width:900px){.feedback-grid{grid-template-columns:1fr}}
