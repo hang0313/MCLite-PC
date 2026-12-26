@@ -2436,3 +2436,287 @@ input:focus, select:focus, textarea:focus, .pcl-input:focus {
 .feedback-email{font-size:20px;font-weight:700;color:var(--green);letter-spacing:.2px;padding:14px 16px;border-radius:14px;background:rgba(92,240,178,.07);border:1px solid rgba(92,240,178,.18);word-break:break-all}
 .feedback-list{margin:10px 0 0 18px;padding:0;color:var(--text-2);font-size:13px;line-height:2}
 @media(max-width:900px){.feedback-grid{grid-template-columns:1fr}}
+/* ========== 星夜主题（参考录屏：梵高星空 + 半透明蓝玻璃） ========== */
+body[data-theme="starry"] {
+  --bg: #030a20;
+  --bg-2: #06102c;
+  --panel: rgba(8, 24, 64, .42);
+  --panel-solid: #081838;
+  --panel-2: rgba(16, 38, 88, .44);
+  --line: rgba(170, 208, 255, .20);
+  --line-strong: rgba(195, 225, 255, .34);
+  --text: #f2f6ff;
+  --text-2: #c0d0ec;
+  --text-3: #8ea5ce;
+  --green: #ffd76f;
+  --green-2: #ffbf4d;
+  --green-dim: #d99b3c;
+  --green-glow: rgba(255, 214, 105, .22);
+  --blue: #84c9ff;
+  --amber: #ffd76f;
+  --red: #ff7d8d;
+  --purple: #b5a4ff;
+  --shadow: 0 24px 60px rgba(0, 0, 0, .42);
+  background-color: #030a20 !important;
+  background-image:
+    linear-gradient(180deg, rgba(2, 8, 28, .08), rgba(2, 8, 26, .24)),
+    url("starry-night.jpg") !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-attachment: fixed !important;
+  background-repeat: no-repeat !important;
+}
+body[data-theme="starry"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 520px at 12% 12%, rgba(255, 218, 108, .10), transparent 62%),
+    linear-gradient(180deg, rgba(1, 6, 24, .08), rgba(1, 5, 20, .36));
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+body[data-theme="starry"] .app {
+  position: relative;
+  z-index: 1;
+  padding: 14px;
+  gap: 14px;
+  height: 100vh;
+}
+body[data-theme="starry"] .sidebar {
+  width: 236px;
+  flex-basis: 236px;
+  height: calc(100vh - 28px);
+  border-radius: 30px;
+  background: linear-gradient(170deg, rgba(8, 24, 64, .50), rgba(3, 12, 36, .38)) !important;
+  border: 1px solid rgba(169, 208, 255, .24) !important;
+  box-shadow: 0 26px 70px rgba(0, 0, 0, .40), inset 0 1px 0 rgba(255, 255, 255, .13),
+              0 0 40px rgba(60, 145, 255, .10);
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  overflow: hidden;
+  padding: 21px 14px 15px;
+}
+body[data-theme="starry"] .main {
+  height: calc(100vh - 28px);
+  border-radius: 30px;
+  background: linear-gradient(160deg, rgba(7, 22, 60, .46), rgba(3, 12, 38, .38)) !important;
+  border: 1px solid rgba(169, 208, 255, .24);
+  box-shadow: 0 26px 74px rgba(0, 0, 0, .40), inset 0 1px 0 rgba(255, 255, 255, .10),
+              0 0 46px rgba(42, 117, 255, .10);
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  padding: 32px 40px 50px;
+}
+body[data-theme="starry"] .brand-mark {
+  background: radial-gradient(circle at 35% 30%, #fff7c9, #ffd768 46%, #e9a43a 78%, #8e5a22);
+  color: #1e1202;
+  box-shadow: 0 0 28px rgba(255, 214, 105, .45), 0 10px 26px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .55);
+  border-radius: 50%;
+}
+body[data-theme="starry"] .brand h1,
+body[data-theme="starry"] .page-head h2,
+body[data-theme="starry"] .play-text,
+body[data-theme="starry"] .pcl-banner-text h2 {
+  font-family: Georgia, "Noto Serif SC", "STSong", "SimSun", serif;
+  letter-spacing: 0;
+}
+body[data-theme="starry"] .brand h1 { color: #fff4c5; text-shadow: 0 0 18px rgba(255, 214, 105, .25); }
+body[data-theme="starry"] .brand span { color: #d3b97a; letter-spacing: 3px; }
+body[data-theme="starry"] .nav { gap: 5px; }
+body[data-theme="starry"] .nav-item {
+  color: #cfdcf4;
+  border-radius: 15px;
+  border: 1px solid transparent;
+  background: transparent;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .35);
+}
+body[data-theme="starry"] .nav-item svg { color: #c8dcff; opacity: .95; }
+body[data-theme="starry"] .nav-item:hover { background: rgba(133, 195, 255, .12); border-color: rgba(160, 207, 255, .18); color: #fff; }
+body[data-theme="starry"] .nav-item.active {
+  background: linear-gradient(100deg, rgba(255, 215, 111, .22), rgba(84, 160, 255, .14)) !important;
+  border-color: rgba(255, 216, 120, .40) !important;
+  color: #fff2b5 !important;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+body[data-theme="starry"] .nav-item.active svg { color: #ffe48c; }
+body[data-theme="starry"] .nav-item.active::before { background: #ffe07c; box-shadow: 0 0 14px rgba(255, 214, 105, .95); }
+body[data-theme="starry"] .side-foot { border-top-color: rgba(169, 208, 255, .16); }
+body[data-theme="starry"] .mini-account:hover { background: rgba(130, 180, 245, .12); }
+
+body[data-theme="starry"] .page-head h2 { color: #fff8df; text-shadow: 0 4px 20px rgba(0, 0, 0, .35); }
+body[data-theme="starry"] .page-head h2::after { background: linear-gradient(90deg, #ffd76f, rgba(255, 214, 105, 0)); box-shadow: 0 0 18px rgba(255, 214, 105, .45); }
+body[data-theme="starry"] .sub { color: #b9cbea; }
+
+body[data-theme="starry"] .panel,
+body[data-theme="starry"] .stat,
+body[data-theme="starry"] .ver-card,
+body[data-theme="starry"] .mr-card,
+body[data-theme="starry"] .mod-row,
+body[data-theme="starry"] .bedrock-state,
+body[data-theme="starry"] .account-list > *,
+body[data-theme="starry"] .source-card,
+body[data-theme="starry"] .pack-row,
+body[data-theme="starry"] .pack-tabs,
+body[data-theme="starry"] .custom-pack-card,
+body[data-theme="starry"] .dev-card,
+body[data-theme="starry"] .sync-card,
+body[data-theme="starry"] .log-panel,
+body[data-theme="starry"] .env-card,
+body[data-theme="starry"] .feedback-card,
+body[data-theme="starry"] .task-dock,
+body[data-theme="starry"] .task-card,
+body[data-theme="starry"] .hero-left {
+  background: linear-gradient(160deg, rgba(11, 31, 78, .48), rgba(4, 16, 46, .36)) !important;
+  border-color: rgba(165, 206, 255, .22) !important;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .24), inset 0 1px 0 rgba(255, 255, 255, .07) !important;
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+}
+body[data-theme="starry"] .hero-left {
+  background:
+    radial-gradient(580px 260px at 100% 0%, rgba(255, 214, 105, .12), transparent 68%),
+    linear-gradient(150deg, rgba(10, 30, 78, .52), rgba(4, 15, 44, .42)) !important;
+  border-radius: 26px;
+}
+body[data-theme="starry"] .hero-left::after { opacity: 0; }
+body[data-theme="starry"] .stat { border-top: 2px solid rgba(255, 214, 105, .65) !important; }
+body[data-theme="starry"] .stat:nth-child(2) { border-top-color: rgba(132, 201, 255, .75) !important; }
+body[data-theme="starry"] .stat:nth-child(3) { border-top-color: rgba(181, 164, 255, .75) !important; }
+body[data-theme="starry"] .stat:nth-child(4) { border-top-color: rgba(255, 190, 110, .75) !important; }
+body[data-theme="starry"] .stat strong { color: #fff5d3; text-shadow: 0 0 18px rgba(255, 214, 105, .25); }
+body[data-theme="starry"] .play-btn {
+  background: linear-gradient(100deg, #ffe08a, #ffbf57 55%, #f2a43d) !important;
+  color: #211300 !important;
+  box-shadow: 0 12px 34px rgba(255, 190, 76, .38), inset 0 1px 0 rgba(255, 255, 255, .55) !important;
+  border-radius: 18px;
+}
+body[data-theme="starry"] .play-btn:hover { box-shadow: 0 16px 42px rgba(255, 190, 76, .50) !important; }
+body[data-theme="starry"] .primary-btn {
+  background: linear-gradient(100deg, #ffe08a, #ffbf57) !important;
+  color: #211300 !important;
+  box-shadow: 0 8px 26px rgba(255, 190, 76, .28), inset 0 1px 0 rgba(255, 255, 255, .45) !important;
+}
+body[data-theme="starry"] .ghost-btn,
+body[data-theme="starry"] .pcl-ghost,
+body[data-theme="starry"] .mini-btn {
+  background: rgba(133, 190, 255, .10) !important;
+  border-color: rgba(167, 210, 255, .25) !important;
+  color: #e4efff;
+}
+body[data-theme="starry"] .ghost-btn:hover { background: rgba(153, 202, 255, .18) !important; }
+body[data-theme="starry"] input[type="text"],
+body[data-theme="starry"] input:not([type]),
+body[data-theme="starry"] input[type="search"],
+body[data-theme="starry"] input[type="password"],
+body[data-theme="starry"] select,
+body[data-theme="starry"] textarea,
+body[data-theme="starry"] .pcl-input {
+  background: rgba(4, 16, 46, .58) !important;
+  border-color: rgba(164, 205, 255, .25) !important;
+  color: #f2f6ff;
+}
+body[data-theme="starry"] input:focus,
+body[data-theme="starry"] select:focus,
+body[data-theme="starry"] textarea:focus,
+body[data-theme="starry"] .pcl-input:focus {
+  border-color: rgba(255, 215, 111, .68) !important;
+  box-shadow: 0 0 0 3px rgba(255, 215, 111, .13) !important;
+}
+body[data-theme="starry"] .pcl-banner {
+  background: linear-gradient(120deg, rgba(9, 28, 74, .56), rgba(3, 13, 40, .48)) !important;
+  border-color: rgba(169, 208, 255, .22) !important;
+}
+body[data-theme="starry"] .pack-tab.active,
+body[data-theme="starry"] .tab.active {
+  background: rgba(255, 214, 105, .16) !important;
+  color: #ffe7a3 !important;
+}
+body[data-theme="starry"] .feedback-email { color: #ffe185; background: rgba(255, 214, 105, .10); border-color: rgba(255, 214, 105, .26); }
+body[data-theme="starry"] ::-webkit-scrollbar-thumb { background: rgba(150, 195, 255, .28); border: 2px solid transparent; background-clip: padding-box; }
+body[data-theme="starry"] ::-webkit-scrollbar-thumb:hover { background: rgba(180, 215, 255, .45); background-clip: padding-box; }
+@media (max-height: 940px) {
+  body[data-theme="starry"] .sidebar { padding-top: 14px; padding-bottom: 10px; }
+  body[data-theme="starry"] .brand { padding-bottom: 14px; }
+  body[data-theme="starry"] .nav { gap: 2px; }
+  body[data-theme="starry"] .nav-item { padding: 7px 11px; }
+  body[data-theme="starry"] .side-foot { padding-top: 7px; }
+}
+/* 星夜：让壁纸透出来（玻璃更清淡，模糊更轻） */
+body[data-theme="starry"]::before {
+  background:
+    radial-gradient(900px 520px at 12% 12%, rgba(255, 218, 108, .08), transparent 62%),
+    linear-gradient(180deg, rgba(1, 6, 24, .02), rgba(1, 5, 20, .20)) !important;
+}
+body[data-theme="starry"] .sidebar {
+  background: linear-gradient(170deg, rgba(8, 24, 64, .36), rgba(3, 12, 36, .24)) !important;
+  backdrop-filter: blur(9px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(9px) saturate(140%) !important;
+}
+body[data-theme="starry"] .main {
+  background: linear-gradient(160deg, rgba(7, 22, 60, .34), rgba(3, 12, 38, .25)) !important;
+  backdrop-filter: blur(8px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
+}
+body[data-theme="starry"] .panel,
+body[data-theme="starry"] .stat,
+body[data-theme="starry"] .ver-card,
+body[data-theme="starry"] .mr-card,
+body[data-theme="starry"] .mod-row,
+body[data-theme="starry"] .bedrock-state,
+body[data-theme="starry"] .account-list > *,
+body[data-theme="starry"] .source-card,
+body[data-theme="starry"] .pack-row,
+body[data-theme="starry"] .pack-tabs,
+body[data-theme="starry"] .custom-pack-card,
+body[data-theme="starry"] .dev-card,
+body[data-theme="starry"] .sync-card,
+body[data-theme="starry"] .log-panel,
+body[data-theme="starry"] .env-card,
+body[data-theme="starry"] .feedback-card,
+body[data-theme="starry"] .task-dock,
+body[data-theme="starry"] .task-card,
+body[data-theme="starry"] .hero-left {
+  background: linear-gradient(160deg, rgba(11, 31, 78, .38), rgba(4, 16, 46, .26)) !important;
+  backdrop-filter: blur(8px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(8px) saturate(140%) !important;
+}
+body[data-theme="starry"] .log-panel { background: rgba(3, 14, 42, .28) !important; }
+body[data-theme="starry"] .log-body { background: rgba(2, 10, 32, .32) !important; }
+body[data-theme="starry"] .app { backdrop-filter: none; }
+/* 星夜：更透的玻璃，让蓝色旋涡和月亮真正透出来 */
+body[data-theme="starry"] .sidebar {
+  background: linear-gradient(170deg, rgba(8, 24, 64, .28), rgba(3, 12, 36, .17)) !important;
+  backdrop-filter: blur(5px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(5px) saturate(135%) !important;
+}
+body[data-theme="starry"] .main {
+  background: linear-gradient(160deg, rgba(7, 22, 60, .24), rgba(3, 12, 38, .16)) !important;
+  backdrop-filter: blur(4px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(4px) saturate(135%) !important;
+}
+body[data-theme="starry"] .panel,
+body[data-theme="starry"] .stat,
+body[data-theme="starry"] .ver-card,
+body[data-theme="starry"] .mr-card,
+body[data-theme="starry"] .mod-row,
+body[data-theme="starry"] .bedrock-state,
+body[data-theme="starry"] .account-list > *,
+body[data-theme="starry"] .source-card,
+body[data-theme="starry"] .pack-row,
+body[data-theme="starry"] .pack-tabs,
+body[data-theme="starry"] .custom-pack-card,
+body[data-theme="starry"] .dev-card,
+body[data-theme="starry"] .sync-card,
+body[data-theme="starry"] .log-panel,
+body[data-theme="starry"] .env-card,
+body[data-theme="starry"] .feedback-card,
+body[data-theme="starry"] .task-dock,
+body[data-theme="starry"] .task-card,
+body[data-theme="starry"] .hero-left {
+  background: linear-gradient(160deg, rgba(11, 31, 78, .28), rgba(4, 16, 46, .17)) !important;
+  backdrop-filter: blur(5px) saturate(135%) !important;
+  -webkit-backdrop-filter: blur(5px) saturate(135%) !important;
+}

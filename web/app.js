@@ -2573,7 +2573,7 @@
 
   // ---------- 主题 ----------
   const THEME_COLORS = {
-    dark: "#0d1014", light: "#f4f6fa", midnight: "#070b16",
+    starry: "#030a20", dark: "#0d1014", light: "#f4f6fa", midnight: "#070b16",
     forest: "#07110c", ember: "#120b08", sakura: "#fdf3f7",
     ocean: "#04121a", amethyst: "#0b0714", sand: "#f7f1e3",
   };
@@ -2582,7 +2582,7 @@
     if (!THEME_COLORS[t]) t = "dark";
     const light = t === "light" || t === "sakura" || t === "sand";
     document.body.classList.toggle("light", light);
-    document.body.classList.toggle("theme-alt", !light && t !== "dark");
+    document.body.classList.toggle("theme-alt", !light && t !== "dark" && t !== "starry");
     document.body.dataset.theme = t;
     $$("#themeSeg button").forEach((b) =>
       b.classList.toggle("active", b.dataset.theme === t));
@@ -2591,8 +2591,15 @@
     try { localStorage.setItem("mclite.theme", t); } catch { /* 隐私模式 */ }
   }
 
-  let savedTheme = "dark";
-  try { savedTheme = localStorage.getItem("mclite.theme") || "dark"; } catch { /* 忽略 */ }
+  let savedTheme = "starry";
+  try {
+    savedTheme = localStorage.getItem("mclite.theme") || "starry";
+    // 旧版默认的深色主题迁移到新的星夜主题；用户手动选过其它主题则保留
+    if (savedTheme === "dark" && !localStorage.getItem("mclite.starry_migrated")) {
+      savedTheme = "starry";
+      localStorage.setItem("mclite.starry_migrated", "1");
+    }
+  } catch { /* 忽略 */ }
   applyTheme(savedTheme);
 
   $$("#themeSeg button").forEach((b) =>
